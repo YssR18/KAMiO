@@ -5,6 +5,9 @@ on:
   push:
     branches: [main]
 
+permissions:
+  contents: write
+
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -35,3 +38,11 @@ jobs:
         with:
           name: daftar-almabiat-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
+      - name: Publish the APK as a downloadable release
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk daftar-almabiat.apk
+          gh release delete latest --yes --cleanup-tag 2>/dev/null || true
+          gh release create latest daftar-almabiat.apk --title "دفتر المبيعات (APK)" --notes "Latest debug build. Download daftar-almabiat.apk and install it on your phone." --target "${{ github.sha }}"
