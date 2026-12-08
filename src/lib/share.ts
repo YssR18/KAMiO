@@ -1,0 +1,47 @@
+import { toast } from 'sonner'
+
+import { formatMoney, invoiceTotal, invoiceTypeLabel } from './format'
+import { openExternal } from './native'
+import { printLines, type PrintResult } from './printer'
+import { entryReceipt, invoiceReceipt } from './receipt'
+import type { AccountEntry, Customer, Invoice, PrinterSettings } from './types'
+
+export function printInvoice(inv: Invoice, customer: Customer | undefined, printer: PrinterSettings, balance?: { old: number; next: number }): Promise<PrintResult> {
+  return printLines(invoiceReceipt(inv, customer, printer, balance), printer)
+}
+
+export function printReceipt(entry: AccountEntry, customer: Customer, printer: PrinterSettings, balanceAfter: number): Promise<PrintResult> {
+  return printLines(entryReceipt(entry, customer, printer, balanceAfter), printer)
+}
+
+/** Shows an error toast when a print attempt fails. */
+export const reportPrint = (p: Promise<PrintResult>) =>
+  p.then((r) => {
+    if (!r.ok) toast.error(r.message)
+    return r.ok
+  })
+
+/** Opens WhatsApp with a ready-made message; the phone number is converted to international format (Algeria by default) */
+export function shareOnWhatsApp(text: string, phone?: string) {
+  let number = (phone ?? '').replace(/\D/g, '')
+  if (number.startsWith('0')) number = `213${number.slice(1)}`
+  void openExternal(`https://wa.me/${number}?text=${encodeURIComponent(text)}`)
+}
+
+export function invoiceMessage(inv: Invoice, shopName: string, customer?: Customer, newBalance?: number) {
+  const lines = inv.items.map((it) => `• ${it.name}: ${it.quantity} × ${it.price} = ${formatMoney(it.quantity * it.price)}`)
+  return [
+    `*${shopName}*`,
+    `${invoiceTypeLabel[inv.type]} رقم ${inv.number}`,
+    customer ? `العميل: ${customer.name}` : '',
+    '',
+    ...lines,
+    '',
+    inv.discount ? `الخصم: ${formatMoney(inv.discount)}` : '',
+    `الإجمالي: ${formatMoney(invoiceTotal(inv))}`,
+    `المدفوع: ${formatMoney(inv.paid)}`,
+    newBalance !== undefined ? `رصيد حسابك: ${formatMoney(newBalance)}` : '',
+  ]
+    .filter((l, i, arr) => l !== '' || (arr[i - 1] ?? '') !== '')
+    .join('\n')
+}

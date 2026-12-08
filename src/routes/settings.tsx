@@ -1,0 +1,326 @@
+import * as React from 'react'
+import { createFileRoute } from '@tanstack/react-router'
+import { Bluetooth, DatabaseBackup, Download, Fingerprint, KeyRound, Loader2, Moon, Printer, ShieldCheck, Upload } from 'lucide-react'
+import { toast } from 'sonner'
+
+import { Screen, ScreenHeader } from '@/components/app/Screen'
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Switch } from '@/components/ui/switch'
+import { formatDateTime } from '@/lib/format'
+import { biometricAuthenticate, biometricAvailable } from '@/lib/biometric'
+import { isNative } from '@/lib/native'
+import { findPrinters, type FoundPrinter } from '@/lib/printer'
+import { printInvoice, reportPrint } from '@/lib/share'
+import { shareTextFile } from '@/lib/storage'
+import { type BackupFile, useStore } from '@/lib/store'
+import { cn } from '@/lib/utils'
+
+export const Route = createFileRoute('/settings')({
+  component: SettingsScreen,
+})
+
+function SettingsScreen() {
+  const { settings, toggleDark } = useStore()
+
+  return (
+    <Screen>
+      <ScreenHeader title="الإعدادات" />
+      <div className="flex flex-col gap-3 p-4">
+        <div className="flex items-center justify-between rounded-2xl border bg-card px-4 py-4">
+          <Label htmlFor="dark" className="flex items-center gap-3 text-base font-bold">
+            <Moon className="size-5" /> الوضع الداكن
+          </Label>
+          <Switch id="dark" checked={settings.dark} onCheckedChange={toggleDark} />
+        </div>
+
+        <Accordion type="single" collapsible className="flex flex-col gap-3">
+          <Section value="printer" icon={<Printer />} title="إعدادات الطابعة" hint={settings.printer.name || 'لا توجد طابعة مقترنة'}>
+            <PrinterSettings />
+          </Section>
+          <Section
+            value="backup"
+            icon={<DatabaseBackup />}
+            title="النسخ الاحتياطي"
+            hint={settings.lastBackup ? `آخر نسخة: ${formatDateTime(settings.lastBackup)}` : 'لم تُنشأ نسخة بعد'}
+          >
+            <BackupSettings />
+          </Section>
+          <Section value="security" icon={<ShieldCheck />} title="الأمان" hint={settings.fingerprint ? 'كلمة السر والبصمة' : 'كلمة السر فقط'}>
+            <SecuritySettings />
+          </Section>
+        </Accordion>
+
+      </div>
+    </Screen>
+  )
+}
+
+function Section({ value, icon, title, hint, children }: { value: string; icon: React.ReactNode; title: string; hint: string; children: React.ReactNode }) {
+  return (
+    <AccordionItem value={value} className="rounded-2xl border bg-card px-4 last:border-b">
+      <AccordionTrigger className="py-4 hover:no-underline">
+        <span className="flex items-center gap-3 text-start">
+          <span className="flex size-10 items-center justify-center rounded-xl bg-muted [&_svg]:size-5">{icon}</span>
+          <span>
+            <span className="block text-base font-bold">{title}</span>
+            <span className="block text-xs font-normal text-muted-foreground">{hint}</span>
+          </span>
+        </span>
+      </AccordionTrigger>
+      <AccordionContent className="flex flex-col gap-4 pb-5">{children}</AccordionContent>
+    </AccordionItem>
+  )
+}
+
+function PrinterSettings() {
+  const { settings, updateSettings } = useStore()
+  const p = settings.printer
+  const set = (patch: Partial<typeof p>) => updateSettings({ printer: { ...p, ...patch } })
+  const native = isNative()
+  const [busy, setBusy] = React.useState(false)
+  const [found, setFound] = React.useState<FoundPrinter[] | null>(null)
+  const search = async () => {
+    setBusy(true)
+    try {
+      setFound(await findPrinters())
+    } catch {
+      toast.error('تعذر البحث. اسمح بصلاحية البلوتوث وشغّله')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <>
+      <div className="flex items-center justify-between gap-3 rounded-xl bg-muted px-3 py-3">
+        <span className="text-sm">
+          <span className="block font-semibold">الطابعة</span>
+          <span className={cn('block', p.name ? 'text-success' : 'text-warning')}>{p.name || 'غير مقترنة'}</span>
+        </span>
+        {native ? (
+          <Button variant="outline" onClick={search} disabled={busy}>
+            {busy ? <Loader2 className="size-5 animate-spin" /> : <Bluetooth className="size-5" />} بحث
+          </Button>
+        ) : (
+          <Button
+            variant="outline"
+            onClick={() => {
+              set({ name: 'طابعة حرارية (النظام)' })
+              toast.success('ستُستخدم طابعة النظام')
+            }}
+          >
+            طابعة النظام
+          </Button>
+        )}
+      </div>
+      {native && (
+        <div className="flex flex-col gap-2">
+          {found && found.length === 0 && (
+            <p className="rounded-xl bg-warning-soft px-3 py-2.5 text-sm font-medium text-warning">
+              لم يظهر أي جهاز. شغّل الطابعة، واقترنها أولاً من إعدادات البلوتوث في الهاتف، ثم أعد البحث.
+            </p>
+          )}
+          {found?.map((d) => (
+            <button
+              key={d.address}
+              onClick={() => {
+                set({ name: d.name, address: d.address })
+                setFound(null)
+                toast.success(`تم اختيار ${d.name}`)
+              }}
+              className="flex h-12 items-center justify-between rounded-xl border px-3 text-start font-semibold"
+            >
+              <span>{d.name}</span>
+              <span dir="ltr" className="num text-xs text-muted-foreground">{d.address}</span>
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="flex flex-col gap-2">
+        <Label>عرض الورق</Label>
+        <div className="grid grid-cols-2 gap-2">
+          {(['58', '80'] as const).map((w) => (
+            <button
+              key={w}
+              onClick={() => set({ paperWidth: w })}
+              className={cn('num h-12 rounded-xl border-2 font-bold', p.paperWidth === w ? 'border-foreground bg-primary text-primary-foreground' : 'text-muted-foreground')}
+            >
+              {w} مم
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="shop">اسم المحل (رأس الفاتورة)</Label>
+        <Input id="shop" value={p.shopName} onChange={(e) => set({ shopName: e.target.value })} className="h-12 text-base" />
+      </div>
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="footer">نص أسفل الفاتورة</Label>
+        <Input id="footer" value={p.footer} onChange={(e) => set({ footer: e.target.value })} className="h-12 text-base" />
+      </div>
+      <div className="flex items-center justify-between">
+        <Label htmlFor="autoprint">طباعة تلقائية بعد كل بيع</Label>
+        <Switch id="autoprint" checked={p.autoPrint} onCheckedChange={(v) => set({ autoPrint: v })} />
+      </div>
+      <Button
+        variant="outline"
+        className="h-12"
+        onClick={() =>
+          void reportPrint(
+            printInvoice(
+              { id: 't', number: 0, type: 'sale', items: [{ productId: 't', name: 'صفحة تجريبية', quantity: 1, price: 100 }], discount: 0, paid: 100, priceLevel: 1, date: new Date().toISOString() },
+              undefined,
+              p,
+            ),
+          )
+        }
+      >
+        <Printer className="size-5" /> طباعة صفحة تجريبية
+      </Button>
+    </>
+  )
+}
+
+function BackupSettings() {
+  const { updateSettings, exportBackup, importBackup, invoices, customers, products } = useStore()
+  const fileRef = React.useRef<HTMLInputElement>(null)
+
+  const download = async () => {
+    const json = JSON.stringify(exportBackup(), null, 2)
+    const fileName = `نسخة-احتياطية-${new Date().toISOString().slice(0, 10)}.json`
+    try {
+      if (isNative()) {
+        // Android share sheet: save to Files / Drive, or send on WhatsApp.
+        await shareTextFile(fileName, json, 'نسخة دفتر المبيعات')
+      } else {
+        const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }))
+        const a = document.createElement('a')
+        a.href = url
+        a.download = fileName
+        a.click()
+        URL.revokeObjectURL(url)
+      }
+      updateSettings({ lastBackup: new Date().toISOString() })
+      toast.success('تم تصدير النسخة الاحتياطية')
+    } catch (e) {
+      // Closing the share sheet without choosing is not an error.
+      if (!/cancel/i.test(String((e as { message?: string })?.message ?? e))) toast.error('تعذر تصدير النسخة')
+    }
+  }
+
+  const onFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    try {
+      const data = JSON.parse(await file.text()) as BackupFile
+      if (data.app !== 'daftar-almabiat' || !Array.isArray(data.invoices)) throw new Error('bad file')
+      if (!window.confirm(`استيراد نسخة ${formatDateTime(data.createdAt)}؟ ستُستبدل جميع البيانات الحالية.`)) return
+      importBackup(data)
+      toast.success('تم استيراد النسخة الاحتياطية')
+    } catch {
+      toast.error('الملف غير صالح')
+    }
+  }
+
+  return (
+    <>
+      <p className="rounded-xl bg-muted px-3 py-2.5 text-sm">
+        تشمل النسخة: <span className="num font-semibold">{invoices.length}</span> فاتورة، <span className="num font-semibold">{customers.length}</span> عميل،{' '}
+        <span className="num font-semibold">{products.length}</span> منتج، وجميع التسديدات والإعدادات.
+      </p>
+      <div className="grid grid-cols-2 gap-2">
+        <Button variant="outline" className="h-12 text-base" onClick={() => void download()}>
+          <Download className="size-5" /> تصدير
+        </Button>
+        <Button variant="outline" className="h-12 text-base" onClick={() => fileRef.current?.click()}>
+          <Upload className="size-5" /> استيراد
+        </Button>
+      </div>
+      <input ref={fileRef} type="file" accept="application/json,.json" className="hidden" onChange={onFile} />
+    </>
+  )
+}
+
+function SecuritySettings() {
+  const { settings, updateSettings, changePin } = useStore()
+  const [bioReady, setBioReady] = React.useState(false)
+  React.useEffect(() => {
+    void biometricAvailable().then(setBioReady)
+  }, [])
+  const [current, setCurrent] = React.useState('')
+  const [next, setNext] = React.useState('')
+  const [again, setAgain] = React.useState('')
+  const digits = (s: string) => s.replace(/\D/g, '').slice(0, 6)
+
+  const mismatch = again.length === 6 && next !== again
+  const canSave = current.length === 6 && next.length === 6 && next === again
+
+  return (
+    <>
+      <form
+        className="flex flex-col gap-3"
+        onSubmit={async (e) => {
+          e.preventDefault()
+          if (!(await changePin(current, next))) return toast.error('كلمة السر الحالية غير صحيحة')
+          setCurrent('')
+          setNext('')
+          setAgain('')
+          toast.success('تم تغيير كلمة السر')
+        }}
+      >
+        <p className="flex items-center gap-2 font-bold">
+          <KeyRound className="size-5" /> تغيير كلمة السر
+        </p>
+        {(
+          [
+            ['cur', 'كلمة السر الحالية', current, setCurrent],
+            ['new', 'كلمة السر الجديدة (6 أرقام)', next, setNext],
+            ['rep', 'تأكيد كلمة السر الجديدة', again, setAgain],
+          ] as const
+        ).map(([id, label, v, setV]) => (
+          <div key={id} className="flex flex-col gap-1.5">
+            <Label htmlFor={id} className="text-sm text-muted-foreground">{label}</Label>
+            <Input
+              id={id}
+              type="password"
+              inputMode="numeric"
+              dir="ltr"
+              maxLength={6}
+              value={v}
+              onChange={(e) => setV(digits(e.target.value))}
+              aria-invalid={id === 'rep' && mismatch}
+              className="num h-12 text-center text-xl tracking-[0.5em]"
+            />
+          </div>
+        ))}
+        {mismatch && <p className="text-sm font-medium text-danger">كلمتا السر غير متطابقتين</p>}
+        <Button type="submit" disabled={!canSave} className="h-12 text-base">
+          حفظ كلمة السر
+        </Button>
+      </form>
+      <div className="flex items-center justify-between rounded-xl bg-muted px-3 py-3">
+        <Label htmlFor="finger" className="flex items-center gap-2 font-bold">
+          <Fingerprint className="size-5" /> الدخول بالبصمة
+        </Label>
+        <Switch
+          id="finger"
+          checked={settings.fingerprint}
+          onCheckedChange={async (on) => {
+            if (!on) return updateSettings({ fingerprint: false })
+            if (!isNative()) return toast.warning('البصمة تعمل في تطبيق الأندرويد فقط')
+            if (!bioReady) return toast.error('لا توجد بصمة مسجلة في هذا الهاتف. أضفها من إعدادات الهاتف أولاً')
+            // Confirm with a real fingerprint before turning it on.
+            if (await biometricAuthenticate('أكّد بصمتك لتفعيل الدخول بالبصمة')) {
+              updateSettings({ fingerprint: true })
+              toast.success('تم تفعيل الدخول بالبصمة')
+            }
+          }}
+        />
+      </div>
+    </>
+  )
+}
