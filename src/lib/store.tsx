@@ -4,7 +4,7 @@
  */
 import * as React from 'react'
 
-import { DEMO_PIN, fixtureSettings } from './fixtures'
+import { DEMO_PIN, fixtureCustomers, fixtureEntries, fixtureInvoices, fixtureProducts, fixtureSettings } from './fixtures'
 import { invoiceRemaining, uid } from './format'
 import { initNative } from './native'
 import { checkPin, makePinRecord } from './pin'
@@ -89,6 +89,13 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         // WebView data wiped but the private file survived: restore from it.
         if (!raw) raw = await readMirror()
         let next = fixtureSettings
+        if (!raw && import.meta.env.VITE_PREVIEW) {
+          // The shared preview page opens with example data so every screen can be explored.
+          setProducts(fixtureProducts)
+          setCustomers(fixtureCustomers)
+          setInvoices(fixtureInvoices)
+          setEntries(fixtureEntries)
+        }
         if (raw) {
           const data = JSON.parse(raw)
           if (cancelled) return

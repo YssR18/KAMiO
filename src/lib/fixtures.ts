@@ -15,16 +15,16 @@ const daysAgo = (d: number, h = 10) => {
 export const DEMO_PIN = '123456'
 
 export const fixtureProducts: Product[] = [
-  { id: 'p1', name: 'زيت زيتون 1 لتر', barcode: '6111245780012', buyPrice: 420, quantity: 36, prices: [520, 500, 480], source: 'purchase', unit: 'قارورة' },
-  { id: 'p2', name: 'سكر أبيض 1 كغ', barcode: '6130001200457', buyPrice: 85, quantity: 120, prices: [100, 95, 92], source: 'purchase', unit: 'كيس' },
-  { id: 'p3', name: 'أرز بسمتي 5 كغ', barcode: '8901234567890', buyPrice: 900, quantity: 14, prices: [1100, 1050, 1000], source: 'purchase', unit: 'كيس' },
-  { id: 'p4', name: 'حليب مجفف 400 غ', barcode: '7613035123456', buyPrice: 560, quantity: 4, prices: [680, 650, 630], source: 'manual', unit: 'علبة' },
-  { id: 'p5', name: 'شاي أخضر 250 غ', barcode: '6191513400089', buyPrice: 210, quantity: 48, prices: [280, 265, 250], source: 'manual', unit: 'علبة' },
-  { id: 'p6', name: 'معكرونة 500 غ', barcode: '6130003400012', buyPrice: 60, quantity: 0, prices: [80, 75, 70], source: 'purchase', unit: 'كيس' },
-  { id: 'p7', name: 'قهوة مطحونة 250 غ', barcode: '6111099000332', buyPrice: 330, quantity: 22, prices: [420, 400, 380], source: 'manual', unit: 'علبة' },
-  { id: 'p8', name: 'طماطم مصبرة 800 غ', barcode: '6130214700201', buyPrice: 150, quantity: 60, prices: [190, 180, 175], source: 'purchase', unit: 'علبة' },
-  { id: 'p9', name: 'ماء معدني 1.5 لتر ×6', barcode: '6130120000158', buyPrice: 180, quantity: 30, prices: [240, 225, 210], source: 'purchase', unit: 'رزمة' },
-  { id: 'p10', name: 'صابون سائل 1 لتر', barcode: '6224000589123', buyPrice: 240, quantity: 9, prices: [320, 300, 290], source: 'manual', unit: 'قارورة' },
+  { id: 'p1', name: 'زيت زيتون 1 لتر', barcode: '6111245780012', buyPrice: 420, quantity: 36, prices: [520, 500, 480], source: 'purchase', unit: 'قارورة', category: 'زيوت' },
+  { id: 'p2', name: 'سكر أبيض 1 كغ', barcode: '6130001200457', buyPrice: 85, quantity: 120, prices: [100, 95, 92], source: 'purchase', unit: 'كيس', category: 'مواد غذائية' },
+  { id: 'p3', name: 'أرز بسمتي 5 كغ', barcode: '8901234567890', buyPrice: 900, quantity: 14, prices: [1100, 1050, 1000], source: 'purchase', unit: 'كيس', category: 'مواد غذائية' },
+  { id: 'p4', name: 'حليب مجفف 400 غ', barcode: '7613035123456', buyPrice: 560, quantity: 4, prices: [680, 650, 630], source: 'manual', unit: 'علبة', category: 'ألبان' },
+  { id: 'p5', name: 'شاي أخضر 250 غ', barcode: '6191513400089', buyPrice: 210, quantity: 48, prices: [280, 265, 250], source: 'manual', unit: 'علبة', category: 'مشروبات' },
+  { id: 'p6', name: 'معكرونة 500 غ', barcode: '6130003400012', buyPrice: 60, quantity: 0, prices: [80, 75, 70], source: 'purchase', unit: 'كيس', category: 'مواد غذائية' },
+  { id: 'p7', name: 'قهوة مطحونة 250 غ', barcode: '6111099000332', buyPrice: 330, quantity: 22, prices: [420, 400, 380], source: 'manual', unit: 'علبة', category: 'مشروبات' },
+  { id: 'p8', name: 'طماطم مصبرة 800 غ', barcode: '6130214700201', buyPrice: 150, quantity: 60, prices: [190, 180, 175], source: 'purchase', unit: 'علبة', category: 'معلبات' },
+  { id: 'p9', name: 'ماء معدني 1.5 لتر ×6', barcode: '6130120000158', buyPrice: 180, quantity: 30, prices: [240, 225, 210], source: 'purchase', unit: 'رزمة', category: 'مشروبات' },
+  { id: 'p10', name: 'صابون سائل 1 لتر', barcode: '6224000589123', buyPrice: 240, quantity: 9, prices: [320, 300, 290], source: 'manual', unit: 'قارورة', category: 'منظفات' },
 ]
 
 export const fixtureCustomers: Customer[] = [

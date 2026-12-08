@@ -35,3 +35,14 @@ export function debtTone(c: Customer, balance: number) {
   if (c.creditLimit && balance > c.creditLimit * 0.8) return { tone: 'warning' as const, label: 'قريب من الحد' }
   return { tone: 'danger' as const, label: 'عليه دين' }
 }
+
+/** Generates an internal EAN-13 barcode (prefix 200 = in-store use) that no other product uses. */
+export function generateBarcode(taken: Iterable<string>) {
+  const used = new Set(taken)
+  for (;;) {
+    const body = '200' + Array.from({ length: 9 }, () => Math.floor(Math.random() * 10)).join('')
+    const sum = [...body].reduce((s, d, i) => s + Number(d) * (i % 2 === 0 ? 1 : 3), 0)
+    const code = body + ((10 - (sum % 10)) % 10)
+    if (!used.has(code)) return code
+  }
+}

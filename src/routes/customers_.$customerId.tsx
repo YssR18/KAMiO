@@ -10,6 +10,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { debtTone, formatDate, formatDateTime, formatMoney, invoiceRemaining, invoiceTotal, invoiceTypeLabel } from '@/lib/format'
+import { balanceSteps } from '@/lib/ledger'
 import { printReceipt, reportPrint, shareOnWhatsApp } from '@/lib/share'
 import { useStore } from '@/lib/store'
 import type { AccountEntry, Invoice } from '@/lib/types'
@@ -33,6 +34,7 @@ function CustomerScreen() {
   if (!customer) return null
 
   const balance = customerBalance(customer.id)
+  const steps = balanceSteps(customer, invoices, entries)
   const t = debtTone(customer, balance)
 
   const txs: Tx[] = [
@@ -56,30 +58,39 @@ function CustomerScreen() {
         <div className="flex items-start justify-between gap-2">
           <div>
             <h2 className="text-2xl font-extrabold">{customer.name}</h2>
-            <p className="text-sm text-muted-foreground">عميل منذ {formatDate(customer.createdAt)}</p>
           </div>
           <Pill tone={t.tone}>{t.label}</Pill>
         </div>
-        <dl className="mt-4 grid gap-2 text-base">
-          <div className="flex items-center gap-2">
-            <Phone className="size-4 text-muted-foreground" />
-            <dd dir="ltr">{customer.phone || '—'}</dd>
+        <div className="mt-4 flex flex-col gap-3">
+          <div className="rounded-2xl border p-4">
+            <h3 className="mb-2 text-sm font-bold text-muted-foreground">المعلومات الشخصية</h3>
+            <dl className="grid gap-2 text-base">
+              <div className="flex items-center gap-2">
+                <Phone className="size-4 text-muted-foreground" />
+                <dd dir="ltr">{customer.phone || '—'}</dd>
+              </div>
+              <div className="flex items-center gap-2">
+                <MapPin className="size-4 text-muted-foreground" />
+                <dd>{customer.address || '—'}</dd>
+              </div>
+            </dl>
           </div>
-          <div className="flex items-center gap-2">
-            <MapPin className="size-4 text-muted-foreground" />
-            <dd>{customer.address || '—'}</dd>
+          <div className="rounded-2xl border p-4">
+            <h3 className="mb-2 text-sm font-bold text-muted-foreground">المعلومات المالية</h3>
+            <dl className="grid gap-2 text-base">
+              <div className="flex items-center gap-2">
+                {customer.canBorrow ? <Check className="size-4 text-success" /> : <Ban className="size-4 text-danger" />}
+                <dd className={customer.canBorrow ? 'text-success' : 'text-danger'}>
+                  {customer.canBorrow ? 'مسموح له بالاستدانة' : 'ممنوع من الاستدانة'}
+                  {customer.creditLimit ? <span className="text-muted-foreground"> · الحد {formatMoney(customer.creditLimit)}</span> : null}
+                </dd>
+              </div>
+              {customer.openingBalance !== 0 && (
+                <div className="text-sm text-muted-foreground">الرصيد الافتتاحي: {formatMoney(customer.openingBalance)}</div>
+              )}
+            </dl>
           </div>
-          <div className="flex items-center gap-2">
-            {customer.canBorrow ? <Check className="size-4 text-success" /> : <Ban className="size-4 text-danger" />}
-            <dd className={customer.canBorrow ? 'text-success' : 'text-danger'}>
-              {customer.canBorrow ? 'مسموح له بالاستدانة' : 'ممنوع من الاستدانة'}
-              {customer.creditLimit ? <span className="text-muted-foreground"> · الحد {formatMoney(customer.creditLimit)}</span> : null}
-            </dd>
-          </div>
-          {customer.openingBalance !== 0 && (
-            <div className="text-sm text-muted-foreground">الرصيد الافتتاحي: {formatMoney(customer.openingBalance)}</div>
-          )}
-        </dl>
+        </div>
         <div className="mt-4 rounded-2xl bg-muted p-4 text-center">
           <p className="text-sm text-muted-foreground">الدين الحالي</p>
           <p className={cn('num text-3xl font-extrabold', balance > 0 ? 'text-danger' : 'text-success')}>{formatMoney(balance)}</p>
@@ -173,6 +184,18 @@ function CustomerScreen() {
                   </>
                 )}
               </dl>
+              {(() => {
+                const st = steps.get(selected.kind === 'invoice' ? `invoice:${selected.invoice.id}` : `entry:${selected.entry.id}`)
+                if (!st) return null
+                return (
+                  <dl className="grid grid-cols-2 gap-y-2 rounded-xl bg-muted p-4 text-base">
+                    <dt className="text-muted-foreground">الرصيد قبل المعاملة</dt>
+                    <dd className="num text-end font-bold">{formatMoney(st.before)}</dd>
+                    <dt className="text-muted-foreground">الرصيد بعد المعاملة</dt>
+                    <dd className={cn('num text-end font-bold', st.after > 0 ? 'text-danger' : 'text-success')}>{formatMoney(st.after)}</dd>
+                  </dl>
+                )
+              })()}
               <div className="grid gap-2">
                 {selected.kind === 'invoice' ? (
                   <Button className="h-12 text-base" onClick={() => { setOpenInvoice(selected.invoice); setSelected(null) }}>

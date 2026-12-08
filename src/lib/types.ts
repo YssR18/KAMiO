@@ -11,6 +11,8 @@ export interface Product {
   /** Where the product came from: entered by hand or received from a supplier purchase */
   source: 'manual' | 'purchase'
   unit: string
+  /** Free-text group such as "مواد غذائية"; empty when not classified */
+  category?: string
 }
 
 export interface Customer {

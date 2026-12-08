@@ -1,9 +1,10 @@
 import * as React from 'react'
-import { createFileRoute } from '@tanstack/react-router'
+import { Link, createFileRoute } from '@tanstack/react-router'
 import {
   Camera,
   Check,
-  Menu,
+  ArrowRight,
+  Boxes,
   Minus,
   PackageSearch,
   Pencil,
@@ -19,9 +20,9 @@ import { toast } from 'sonner'
 
 import { BarcodeScanner } from '@/components/app/BarcodeScanner'
 import { QuickCustomerDialog } from '@/components/app/QuickCustomerDialog'
-import { EmptyState, Pill, Screen, ScreenHeader } from '@/components/app/Screen'
+import { EmptyState, Pill, Screen } from '@/components/app/Screen'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -50,6 +51,7 @@ function SaleScreen() {
   const [level, setLevel] = React.useState<PriceLevel>(1)
   const [items, setItems] = React.useState<InvoiceItem[]>([])
   const [scanOpen, setScanOpen] = React.useState(false)
+  const [pickerOpen, setPickerOpen] = React.useState(false)
   const [confirmOpen, setConfirmOpen] = React.useState(false)
   const [menuAction, setMenuAction] = React.useState<MenuAction | null>(null)
   const [toDelete, setToDelete] = React.useState<Invoice | null>(null)
@@ -128,8 +130,6 @@ function SaleScreen() {
 
   return (
     <Screen>
-      <ScreenHeader title={editing ? `تعديل فاتورة ${editing.number}` : 'البيع'} />
-
       {editing && (
         <div className="flex items-center justify-between gap-2 bg-warning-soft px-4 py-2 text-warning">
           <span className="text-sm font-semibold">أنت تعدّل فاتورة محفوظة</span>
@@ -139,30 +139,26 @@ function SaleScreen() {
         </div>
       )}
 
-      {/* Customer search + price level + menu */}
+      {/* Back arrow + customer + invoices menu */}
       <div className="flex items-center gap-2 px-3 pt-3">
+        <Link
+          to="/home"
+          aria-label="رجوع"
+          className="flex size-11 shrink-0 items-center justify-center rounded-xl border hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <ArrowRight className="size-6" />
+        </Link>
         <CustomerSearch customers={customers} value={customer} onChange={setCustomer} balanceOf={customerBalance} />
-        <div className="flex shrink-0 rounded-xl border p-0.5" role="radiogroup" aria-label="نوع السعر">
-          {([1, 2, 3] as const).map((l) => (
-            <button
-              key={l}
-              role="radio"
-              aria-checked={level === l}
-              aria-label={`السعر ${l}`}
-              onClick={() => changeLevel(l)}
-              className={cn(
-                'num size-10 rounded-[10px] text-lg font-bold transition-colors',
-                level === l ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-accent',
-              )}
-            >
-              {l}
-            </button>
-          ))}
-        </div>
         <DropdownMenu dir="rtl">
           <DropdownMenuTrigger asChild>
             <Button variant="outline" size="icon-lg" className="shrink-0 rounded-xl" aria-label="قائمة الفواتير">
-              <Menu className="size-5" />
+              <svg viewBox="0 0 32 32" className="hamburger-svg" aria-hidden="true">
+                <path
+                  className="hamburger-line hamburger-line-top-bottom"
+                  d="M27 10 13 10C10.8 10 9 8.2 9 6 9 3.5 10.8 2 13 2 15.2 2 17 3.8 17 6L17 26C17 28.2 18.8 30 21 30 23.2 30 25 28.2 25 26 25 23.8 23.2 22 21 22L7 22"
+                />
+                <path className="hamburger-line" d="M7 16 27 16" />
+              </svg>
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-52">
@@ -177,6 +173,23 @@ function SaleScreen() {
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
+      </div>
+
+      {/* Price level + all-products button */}
+      <div className="flex items-center justify-between gap-2 px-3 pt-3 pb-2">
+        <div className="price-tabs" role="radiogroup" aria-label="نوع السعر">
+          {([1, 2, 3] as const).map((l) => (
+            <div className="tab-group" key={l}>
+              <input type="radio" id={`price-level-${l}`} name="price-level" value={l} checked={level === l} onChange={() => changeLevel(l)} />
+              <label htmlFor={`price-level-${l}`} aria-label={`السعر ${l}`}>
+                <span className="num">{l}</span>
+              </label>
+            </div>
+          ))}
+        </div>
+        <Button variant="outline" className="h-11 shrink-0 gap-2 rounded-xl px-4 text-base font-bold" onClick={() => setPickerOpen(true)}>
+          <Boxes className="size-5" /> المنتجات
+        </Button>
       </div>
 
       {/* Product search + camera */}
@@ -278,6 +291,20 @@ function SaleScreen() {
       </div>
 
       <BarcodeScanner open={scanOpen} onOpenChange={setScanOpen} onDetected={onScanned} />
+
+      <ProductPicker
+        open={pickerOpen}
+        onOpenChange={setPickerOpen}
+        products={products}
+        level={level}
+        items={items}
+        onAdd={addProduct}
+        onRemove={(p) =>
+          setItems((list) =>
+            list.flatMap((it) => (it.productId !== p.id ? [it] : it.quantity <= 1 ? [] : [{ ...it, quantity: it.quantity - 1 }])),
+          )
+        }
+      />
 
       <ConfirmSaleDialog
         open={confirmOpen}
@@ -427,6 +454,121 @@ function CustomerSearch({
         </ul>
       )}
     </div>
+  )
+}
+
+/**
+ * Full-screen list of every product, grouped by category. Tapping a product adds it to the invoice and the
+ * screen stays open so several products can be picked in a row; it closes only with the X button.
+ */
+function ProductPicker({
+  open,
+  onOpenChange,
+  products,
+  level,
+  items,
+  onAdd,
+  onRemove,
+}: {
+  open: boolean
+  onOpenChange: (o: boolean) => void
+  products: Product[]
+  level: PriceLevel
+  items: InvoiceItem[]
+  onAdd: (p: Product) => void
+  onRemove: (p: Product) => void
+}) {
+  const [q, setQ] = React.useState('')
+  const [cat, setCat] = React.useState<string>('all')
+  const NONE = '__none'
+  const categories = [...new Set(products.map((p) => p.category?.trim()).filter((c): c is string => !!c))]
+  const hasUncategorised = products.some((p) => !p.category?.trim())
+  const term = q.trim()
+  const list = products
+    .filter((p) => cat === 'all' || (cat === NONE ? !p.category?.trim() : p.category?.trim() === cat))
+    .filter((p) => !term || p.name.includes(term) || p.barcode.includes(term))
+  const inCart = (p: Product) => items.find((it) => it.productId === p.id)?.quantity ?? 0
+  const picked = items.length
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent
+        showCloseButton={false}
+        // Closes only with the X button: not by tapping outside or pressing Escape.
+        onInteractOutside={(e) => e.preventDefault()}
+        onEscapeKeyDown={(e) => e.preventDefault()}
+        className="top-0 left-0 flex h-dvh max-w-none translate-x-0 translate-y-0 flex-col gap-0 rounded-none border-0 p-0 sm:max-w-none"
+      >
+        <div className="mx-auto flex h-full w-full max-w-md flex-col">
+          <div className="flex items-center gap-2 border-b px-3 py-3">
+            <DialogHeader className="flex-1 text-start">
+              <DialogTitle className="text-xl">المنتجات</DialogTitle>
+              <DialogDescription>{picked > 0 ? `في الفاتورة ${picked} منتج` : 'اضغط على منتج لإضافته'}</DialogDescription>
+            </DialogHeader>
+            <DialogClose asChild>
+              <Button variant="outline" size="icon-lg" className="rounded-xl" aria-label="إغلاق">
+                <X className="size-6" />
+              </Button>
+            </DialogClose>
+          </div>
+
+          <div className="flex flex-col gap-2 border-b px-3 py-3">
+            <div className="relative">
+              <Search className="pointer-events-none absolute start-3 top-1/2 size-5 -translate-y-1/2 text-muted-foreground" />
+              <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="بحث بالاسم أو الكودبار" className="h-11 rounded-xl ps-10 text-base" aria-label="بحث في المنتجات" />
+            </div>
+            <div className="flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="التصنيفات">
+              {[{ id: 'all', label: 'الكل' }, ...categories.map((c) => ({ id: c, label: c })), ...(hasUncategorised && categories.length > 0 ? [{ id: NONE, label: 'بدون تصنيف' }] : [])].map((c) => (
+                <button
+                  key={c.id}
+                  role="tab"
+                  aria-selected={cat === c.id}
+                  onClick={() => setCat(c.id)}
+                  className={cn('h-10 shrink-0 rounded-full border-2 px-4 text-sm font-bold', cat === c.id ? 'border-foreground bg-primary text-primary-foreground' : 'text-muted-foreground')}
+                >
+                  {c.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <ul className="flex-1 divide-y overflow-y-auto">
+            {list.length === 0 && <li className="p-6 text-center text-muted-foreground">لا توجد منتجات</li>}
+            {list.map((p) => {
+              const n = inCart(p)
+              return (
+                <li key={p.id} className="flex items-center gap-3 px-3 py-2.5">
+                  <button className="flex min-w-0 flex-1 items-center gap-3 text-start" onClick={() => onAdd(p)}>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-bold">{p.name}</span>
+                      <span className={cn('block text-xs', p.quantity <= 0 ? 'text-danger' : p.quantity <= 5 ? 'text-warning' : 'text-muted-foreground')}>
+                        المتوفر: <span className="num">{p.quantity}</span> {p.unit}
+                      </span>
+                    </span>
+                    <span className="num font-extrabold">{formatMoney(p.prices[level - 1])}</span>
+                  </button>
+                  {n > 0 ? (
+                    <div className="flex items-center gap-1 rounded-xl bg-muted p-1">
+                      <button className="flex size-9 items-center justify-center rounded-lg bg-background" aria-label={`إنقاص ${p.name}`} onClick={() => onRemove(p)}>
+                        <Minus className="size-4" />
+                      </button>
+                      <span className="num w-7 text-center font-bold">{n}</span>
+                      <button className="flex size-9 items-center justify-center rounded-lg bg-background" aria-label={`زيادة ${p.name}`} onClick={() => onAdd(p)}>
+                        <Plus className="size-4" />
+                      </button>
+                    </div>
+                  ) : (
+                    <button className="flex size-11 items-center justify-center rounded-xl border" aria-label={`إضافة ${p.name}`} onClick={() => onAdd(p)}>
+                      <Plus className="size-5" />
+                    </button>
+                  )}
+                </li>
+              )
+            })}
+          </ul>
+        </div>
+      </DialogContent>
+    </Dialog>
   )
 }
 

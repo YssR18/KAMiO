@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { formatMoney } from '@/lib/format'
+import { formatMoney, generateBarcode } from '@/lib/format'
 import { useStore } from '@/lib/store'
 import type { Product } from '@/lib/types'
 import { cn } from '@/lib/utils'
@@ -124,18 +124,19 @@ function ProductsScreen() {
 }
 
 function ProductDialog({ value, onClose }: { value: Product | 'new' | null; onClose: () => void }) {
-  const { saveProduct } = useStore()
+  const { saveProduct, products } = useStore()
   const isNew = value === 'new'
-  const [form, setForm] = React.useState({ name: '', barcode: '', unit: 'قطعة', buyPrice: '', quantity: '', p1: '', p2: '', p3: '' })
+  const [form, setForm] = React.useState({ name: '', barcode: '', category: '', unit: 'قطعة', buyPrice: '', quantity: '', p1: '', p2: '', p3: '' })
   const [scanOpen, setScanOpen] = React.useState(false)
 
   React.useEffect(() => {
     if (!value) return
-    if (value === 'new') setForm({ name: '', barcode: '', unit: 'قطعة', buyPrice: '', quantity: '', p1: '', p2: '', p3: '' })
+    if (value === 'new') setForm({ name: '', barcode: generateBarcode(products.map((p) => p.barcode)), category: '', unit: 'قطعة', buyPrice: '', quantity: '', p1: '', p2: '', p3: '' })
     else
       setForm({
         name: value.name,
         barcode: value.barcode,
+        category: value.category ?? '',
         unit: value.unit,
         buyPrice: String(value.buyPrice),
         quantity: String(value.quantity),
@@ -143,6 +144,7 @@ function ProductDialog({ value, onClose }: { value: Product | 'new' | null; onCl
         p2: String(value.prices[1]),
         p3: String(value.prices[2]),
       })
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the form is (re)filled only when the dialog's target changes
   }, [value])
 
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) => setForm((f) => ({ ...f, [k]: e.target.value }))
@@ -172,7 +174,8 @@ function ProductDialog({ value, onClose }: { value: Product | 'new' | null; onCl
             saveProduct({
               id: isNew || !value ? undefined : value.id,
               name: form.name.trim(),
-              barcode: form.barcode.trim(),
+              barcode: form.barcode.trim() || generateBarcode(products.map((p) => p.barcode)),
+              category: form.category.trim() || undefined,
               unit: form.unit.trim() || 'قطعة',
               buyPrice: n(form.buyPrice),
               quantity: n(form.quantity),
@@ -200,6 +203,14 @@ function ProductDialog({ value, onClose }: { value: Product | 'new' | null; onCl
             </F>
             <F label="الكمية" id="pq">
               <Input id="pq" inputMode="decimal" value={form.quantity} onChange={set('quantity')} className="num h-12 text-base" />
+            </F>
+            <F label="التصنيف" id="pcat">
+              <Input id="pcat" list="product-categories" value={form.category} onChange={set('category')} placeholder="مثال: مشروبات" className="h-12 text-base" />
+              <datalist id="product-categories">
+                {[...new Set(products.map((p) => p.category?.trim()).filter((c): c is string => !!c))].map((c) => (
+                  <option key={c} value={c} />
+                ))}
+              </datalist>
             </F>
             <F label="الوحدة" id="pu">
               <Input id="pu" value={form.unit} onChange={set('unit')} className="h-12 text-base" />

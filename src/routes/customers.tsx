@@ -44,11 +44,12 @@ function CustomersScreen() {
                   params={{ customerId: c.id }}
                   className="block rounded-2xl border-2 bg-card p-4 transition-colors hover:border-foreground/30 focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-center justify-between gap-2">
                     <p className="text-lg font-bold">{c.name}</p>
-                    <Pill tone={t.tone}>{t.label}</Pill>
+                    <span className={`num text-xl font-extrabold ${b > 0 ? 'text-danger' : 'text-success'}`}>{formatMoney(b)}</span>
                   </div>
-                  <div className="mt-2 flex flex-col gap-1 text-sm text-muted-foreground">
+                  <div className="mt-2 flex flex-col items-start gap-1 text-sm text-muted-foreground">
+                    <Pill tone={t.tone}>{t.label}</Pill>
                     {c.phone && (
                       <span className="flex items-center gap-1.5">
                         <Phone className="size-4" /> <span dir="ltr">{c.phone}</span>
@@ -59,10 +60,6 @@ function CustomersScreen() {
                         <MapPin className="size-4" /> {c.address}
                       </span>
                     )}
-                  </div>
-                  <div className="mt-3 flex items-end justify-between border-t pt-3">
-                    <span className="text-sm text-muted-foreground">الدين</span>
-                    <span className={`num text-xl font-extrabold ${b > 0 ? 'text-danger' : 'text-success'}`}>{formatMoney(b)}</span>
                   </div>
                 </Link>
               </li>

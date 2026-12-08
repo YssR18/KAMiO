@@ -140,7 +140,8 @@ function LoginScreen() {
           </p>
         )}
 
-        <Button type="submit" disabled={!ready} className="h-14 text-lg font-bold">
+        {/* Button style: Uiverse.io by ke1221 (MIT), see styles.css */}
+        <Button type="submit" disabled={!ready} className="btn-uiverse h-14 font-bold">
           <LogIn className="size-5" /> دخول
         </Button>
 

@@ -206,3 +206,183 @@ code {
 @media (prefers-reduced-motion: reduce) {
   .fab-item, .scan-line { animation: none; }
 }
+
+/*
+ * From Uiverse.io by ke1221 - https://uiverse.io/ke1221/ancient-walrus-24
+ * MIT License, Copyright (c) ke1221
+ * Renamed from the generic `button` selector to `.btn-uiverse` so it cannot affect other buttons.
+ * The dark-mode block is an addition so the light-grey button does not glare on a dark screen.
+ */
+.btn-uiverse {
+  color: #090909;
+  padding: 0.7em 1.7em;
+  font-size: 18px;
+  border-radius: 0.5em;
+  background: #e8e8e8;
+  cursor: pointer;
+  border: 1px solid #e8e8e8;
+  transition: all 0.3s;
+  box-shadow: 6px 6px 12px #c5c5c5, -6px -6px 12px #ffffff;
+}
+.btn-uiverse:hover:not(:disabled) {
+  background: #e8e8e8;
+}
+.btn-uiverse:active:not(:disabled) {
+  color: #666;
+  box-shadow: inset 4px 4px 12px #c5c5c5, inset -4px -4px 12px #ffffff;
+}
+.btn-uiverse:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+.dark .btn-uiverse {
+  color: #f2f2f2;
+  background: #262626;
+  border-color: #262626;
+  box-shadow: 6px 6px 12px #121212, -6px -6px 12px #3a3a3a;
+}
+.dark .btn-uiverse:active:not(:disabled) {
+  color: #aaa;
+  box-shadow: inset 4px 4px 12px #121212, inset -4px -4px 12px #3a3a3a;
+}
+
+/*
+ * From Uiverse.io by gharsh11032000 - https://uiverse.io/gharsh11032000/tiny-falcon-15
+ * MIT License, Copyright (c) gharsh11032000 (Harsh Gupta)
+ * Renamed (.tabs -> .price-tabs) and recoloured from blue (#0a3cff) to black at the owner's request;
+ * the checked label also gets the colour as its own background so it never depends on the ::before layer.
+ * Native radios are kept so the control stays accessible; size is 44px so three fit on a phone row.
+ */
+.price-tabs {
+  display: flex;
+  gap: 8px;
+  isolation: isolate;
+  --tab-color: #000;
+  --tab-text: #fff;
+}
+.dark .price-tabs {
+  --tab-color: #f5f5f5;
+  --tab-text: #000;
+}
+.price-tabs .tab-group input {
+  appearance: none;
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.price-tabs .tab-group label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  line-height: 1.6;
+  border: 1px solid #cccccc;
+  border-radius: 12px;
+  cursor: pointer;
+  font-weight: 700;
+  position: relative;
+  background-color: transparent;
+  transition: all 0.48s cubic-bezier(0.23, 1, 0.32, 1);
+}
+.price-tabs .tab-group label::after {
+  content: "";
+  position: absolute;
+  bottom: -32px;
+  left: 50%;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: var(--tab-color);
+  transform: translateX(-50%);
+  transform-origin: 0 0;
+  scale: 0;
+  opacity: 0;
+  z-index: -1;
+  transition: all 0.48s 0.2s cubic-bezier(0.23, 1, 0.32, 1);
+}
+.price-tabs .tab-group label::before {
+  content: "";
+  position: absolute;
+  top: -24px;
+  left: 50%;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background-color: var(--tab-color);
+  transform: translate(-50%, -50%);
+  z-index: -1;
+  opacity: 0;
+  scale: 0;
+  transform-origin: 0 0;
+  transition: all 0.48s cubic-bezier(0.23, 1, 0.32, 1);
+}
+.price-tabs .tab-group label:hover {
+  border-color: var(--tab-color);
+}
+.price-tabs .tab-group input:checked + label {
+  border-color: var(--tab-color);
+  background-color: var(--tab-color);
+  color: var(--tab-text);
+  scale: 1.1;
+}
+.price-tabs .tab-group input:focus-visible + label {
+  outline: 2px solid var(--tab-color);
+  outline-offset: 3px;
+}
+.price-tabs .tab-group input:checked + label::after {
+  bottom: -16px;
+  opacity: 1;
+  scale: 1;
+  box-shadow: 0rem 6px 13px rgba(0, 0, 0, 0.1), 0rem 24px 24px rgba(0, 0, 0, 0.09), 0rem 55px 33px rgba(0, 0, 0, 0.05),
+    0rem 97px 39px rgba(0, 0, 0, 0.01), 0rem 152px 43px rgba(0, 0, 0, 0);
+}
+.price-tabs .tab-group input:checked + label::before {
+  opacity: 1;
+  scale: 1;
+  top: 50%;
+  box-shadow: 0rem 6px 13px rgba(0, 0, 0, 0.1), 0rem 24px 24px rgba(0, 0, 0, 0.09), 0rem 55px 33px rgba(0, 0, 0, 0.05),
+    0rem 97px 39px rgba(0, 0, 0, 0.01), 0rem 152px 43px rgba(0, 0, 0, 0);
+}
+@media (prefers-reduced-motion: reduce) {
+  .price-tabs .tab-group label,
+  .price-tabs .tab-group label::before,
+  .price-tabs .tab-group label::after {
+    transition: none;
+  }
+}
+
+/*
+ * From Uiverse.io by JulanDeAlb - https://uiverse.io/JulanDeAlb/tall-swan-6
+ * MIT License, Copyright (c) JulanDeAlb (JulanDeAlb)
+ * Adapted: the open/closed state comes from the dropdown trigger (data-state) instead of a checkbox,
+ * and the stroke follows the text colour instead of white so it shows on a light button.
+ */
+.hamburger-svg {
+  height: 2.2em;
+  transition: transform 600ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+.hamburger-line {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 3;
+  transition: stroke-dasharray 600ms cubic-bezier(0.4, 0, 0.2, 1), stroke-dashoffset 600ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+.hamburger-line-top-bottom {
+  stroke-dasharray: 12 63;
+}
+[data-state="open"] > .hamburger-svg {
+  transform: rotate(-45deg);
+}
+[data-state="open"] > .hamburger-svg .hamburger-line-top-bottom {
+  stroke-dasharray: 20 300;
+  stroke-dashoffset: -32.42;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hamburger-svg,
+  .hamburger-line {
+    transition: none;
+  }
+}

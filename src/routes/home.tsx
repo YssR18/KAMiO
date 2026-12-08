@@ -1,5 +1,6 @@
+import * as React from 'react'
 import { Link, createFileRoute } from '@tanstack/react-router'
-import { FileText, LogOut, Moon, Package, Settings, ShoppingCart, Sun, Users } from 'lucide-react'
+import { Eye, EyeOff, FileText, LogOut, Moon, Package, Settings, ShoppingCart, Sun, Users } from 'lucide-react'
 
 import { AppIcon, Screen } from '@/components/app/Screen'
 import { Button } from '@/components/ui/button'
@@ -20,6 +21,7 @@ const sections = [
 function HomeScreen() {
   const { user, settings, toggleDark, logout, invoices, customers, customerBalance, products } = useStore()
 
+  const [showSales, setShowSales] = React.useState(false)
   const today = new Date().toDateString()
   const todaySales = invoices
     .filter((i) => i.type === 'sale' && new Date(i.date).toDateString() === today)
@@ -48,8 +50,19 @@ function HomeScreen() {
 
       <section className="mx-4 mt-2 grid grid-cols-2 gap-3" aria-label="ملخص اليوم">
         <div className="col-span-2 rounded-2xl bg-primary p-4 text-primary-foreground">
-          <p className="text-sm opacity-80">مبيعات اليوم</p>
-          <p className="num text-3xl font-extrabold">{formatMoney(todaySales)}</p>
+          <div className="flex items-center justify-between">
+            <p className="text-sm opacity-80">مبيعات اليوم</p>
+            <button
+              type="button"
+              onClick={() => setShowSales((v) => !v)}
+              aria-label={showSales ? 'إخفاء مبيعات اليوم' : 'إظهار مبيعات اليوم'}
+              aria-pressed={showSales}
+              className="flex size-9 items-center justify-center rounded-full hover:bg-primary-foreground/15 focus-visible:ring-2 focus-visible:ring-primary-foreground"
+            >
+              {showSales ? <EyeOff className="size-5" /> : <Eye className="size-5" />}
+            </button>
+          </div>
+          <p className="num text-3xl font-extrabold">{showSales ? formatMoney(todaySales) : '••••••'}</p>
         </div>
         <div className="rounded-2xl border bg-card p-3">
           <p className="text-sm text-muted-foreground">ديون العملاء</p>
