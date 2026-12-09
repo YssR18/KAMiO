@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { ArrowRight } from 'lucide-react'
 
+import appIcon from '@/assets/app-icon.png'
 import { cn } from '@/lib/utils'
 
 /** Phone-width page container used by every screen */
@@ -40,24 +41,9 @@ export function ScreenHeader({
   )
 }
 
-/** Placeholder for the app icon the owner will supply */
+/** The shop's logo, shown on the login and home screens */
 export function AppIcon({ className }: { className?: string }) {
-  return (
-    <div
-      className={cn(
-        'flex items-center justify-center rounded-[28%] bg-primary text-primary-foreground shadow-sm',
-        className,
-      )}
-      aria-label="أيقونة التطبيق"
-      role="img"
-    >
-      <svg viewBox="0 0 48 48" className="size-1/2" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M8 18h32l-3 20a3 3 0 0 1-3 2.6H14a3 3 0 0 1-3-2.6Z" />
-        <path d="M17 18v-4a7 7 0 0 1 14 0v4" />
-        <path d="m18.5 29 4 4 7.5-8" />
-      </svg>
-    </div>
-  )
+  return <img src={appIcon} alt="شعار التطبيق" className={cn('rounded-[28%] object-cover shadow-sm', className)} />
 }
 
 export type Tone = 'success' | 'danger' | 'warning' | 'neutral'
