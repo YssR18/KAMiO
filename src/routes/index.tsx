@@ -1,6 +1,6 @@
 import * as React from 'react'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { Fingerprint, LogIn } from 'lucide-react'
+import { Fingerprint, LogIn, Moon, Sun } from 'lucide-react'
 
 import { AppIcon, Screen } from '@/components/app/Screen'
 import { Button } from '@/components/ui/button'
@@ -17,7 +17,7 @@ export const Route = createFileRoute('/')({
 })
 
 function LoginScreen() {
-  const { login, loginWithFingerprint, settings, loaded } = useStore()
+  const { login, loginWithFingerprint, settings, loaded, toggleDark } = useStore()
   const navigate = useNavigate()
   const [name, setName] = React.useState('')
   const [pin, setPin] = React.useState('')
@@ -65,6 +65,14 @@ function LoginScreen() {
 
   return (
     <Screen className="justify-center px-6 py-10">
+      <button
+        type="button"
+        onClick={toggleDark}
+        aria-label={settings.dark ? 'الوضع الفاتح' : 'الوضع الداكن'}
+        className="absolute end-4 top-4 flex size-11 items-center justify-center rounded-xl border bg-background hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        {settings.dark ? <Sun className="size-5" /> : <Moon className="size-5" />}
+      </button>
       <form onSubmit={submit} className="flex flex-col gap-6" noValidate>
         <div className="flex flex-col items-center gap-4 pb-4">
           <AppIcon className="size-24" />

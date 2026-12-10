@@ -105,6 +105,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           setEntries(data.entries ?? [])
           next = { ...fixtureSettings, ...data.settings, printer: { ...fixtureSettings.printer, ...data.settings?.printer } }
         }
+        // First run (or a build that never saved the choice): follow the device's dark/light setting.
+        if (typeof (next as { dark?: unknown }).dark !== 'boolean' || !raw) {
+          next = { ...next, dark: window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false }
+        }
         // Migration from the plain-text PIN of older builds, and first run (factory PIN).
         const legacy = (next as unknown as { pin?: string }).pin
         if (legacy) {
