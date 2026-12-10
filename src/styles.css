@@ -2,6 +2,7 @@
 
 @import 'tw-animate-css';
 @import '@fontsource-variable/cairo';
+@import '@fontsource-variable/outfit';
 
 @custom-variant dark (&:is(.dark *));
 
@@ -385,4 +386,11 @@ code {
   .hamburger-line {
     transition: none;
   }
+}
+
+/* Brand wordmark: Outfit (modern geometric sans), Latin only */
+.wordmark {
+  font-family: 'Outfit Variable', 'Cairo Variable', system-ui, sans-serif;
+  font-weight: 800;
+  letter-spacing: 0.04em;
 }

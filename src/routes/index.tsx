@@ -69,7 +69,11 @@ function LoginScreen() {
         <div className="flex flex-col items-center gap-4 pb-4">
           <AppIcon className="size-24" />
           <div className="text-center">
-            <h1 className="text-3xl font-extrabold">دفتر المبيعات</h1>
+            <h1 className="wordmark text-5xl" dir="ltr">
+              KAMi<span className="text-[#f08a24]">O</span>
+              <span className="sr-only"> — دفتر المبيعات</span>
+            </h1>
+            <p className="mt-1 text-xl font-bold" aria-hidden="true">دفتر المبيعات</p>
             <p className="mt-1 text-muted-foreground">سجّل الدخول للمتابعة</p>
           </div>
         </div>
