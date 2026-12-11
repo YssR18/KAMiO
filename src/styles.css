@@ -471,3 +471,12 @@ code {
     transition: none;
   }
 }
+
+/* Tell the browser/WebView which scheme the page is in, so native controls, scrollbars and
+   automatic "force dark" never fight the app's own .dark theme. */
+:root {
+  color-scheme: light;
+}
+:root.dark {
+  color-scheme: dark;
+}
