@@ -1,11 +1,12 @@
 import * as React from 'react'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { ClipboardList, FileText, Plus, Search, ShoppingCart, Trash2, Truck, X } from 'lucide-react'
+import { ClipboardList, FileText, ListFilter, Plus, Search, ShoppingCart, Trash2, Truck, X } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { InvoiceDetailDialog, invoiceStatus } from '@/components/app/InvoiceDetailDialog'
 import { EmptyState, Pill, Screen, ScreenHeader } from '@/components/app/Screen'
 import { Button } from '@/components/ui/button'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
@@ -53,6 +54,7 @@ function InvoicesScreen() {
   const [open, setOpen] = React.useState<Invoice | null>(null)
 
   const partyName = (inv: Invoice) => customers.find((c) => c.id === inv.customerId)?.name ?? inv.partyName ?? 'زبون عابر'
+  const [filterOpen, setFilterOpen] = React.useState(false)
   const list = invoices
     .filter((i) => matchFilter(i, filter))
     .filter((i) => !q.trim() || String(i.number).includes(q.trim()) || partyName(i).includes(q.trim()))
@@ -61,25 +63,34 @@ function InvoicesScreen() {
     <Screen>
       <ScreenHeader title="الفواتير" />
       <div className="flex flex-col gap-3 px-4 pt-3">
-        <div className="relative">
-          <Search className="pointer-events-none absolute start-3 top-1/2 size-5 -translate-y-1/2 text-muted-foreground" />
-          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="بحث برقم الفاتورة أو الاسم" className="h-12 ps-10 text-base" aria-label="بحث في الفواتير" />
-        </div>
-        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1" role="tablist" aria-label="فرز الفواتير">
-          {filters.map((f) => (
-            <button
-              key={f.id}
-              role="tab"
-              aria-selected={filter === f.id}
-              onClick={() => setFilter(f.id)}
-              className={cn(
-                'h-10 shrink-0 rounded-full border-2 px-4 text-sm font-bold transition-colors',
-                filter === f.id ? 'border-foreground bg-primary text-primary-foreground' : 'text-muted-foreground',
-              )}
-            >
-              {f.label}
-            </button>
-          ))}
+        <div className="flex items-center gap-2">
+          <div className="relative flex-1">
+            <Search className="pointer-events-none absolute start-3 top-1/2 size-5 -translate-y-1/2 text-muted-foreground" />
+            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="بحث برقم الفاتورة أو الاسم" className="h-12 ps-10 text-base" aria-label="بحث في الفواتير" />
+          </div>
+          <DropdownMenu dir="rtl" open={filterOpen} onOpenChange={setFilterOpen}>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="outline"
+                size="icon-lg"
+                className="relative size-12 shrink-0 rounded-xl"
+                aria-label={`فرز الفواتير: ${filters.find((f) => f.id === filter)?.label}`}
+              >
+                <ListFilter className={cn('size-6 transition-transform duration-300 motion-reduce:transition-none', filterOpen && 'rotate-90 scale-90')} />
+                {filter !== 'all' && <span className="absolute end-1.5 top-1.5 size-2.5 rounded-full bg-foreground ring-2 ring-background" aria-hidden="true" />}
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="w-48">
+              <DropdownMenuLabel>فرز الفواتير</DropdownMenuLabel>
+              <DropdownMenuRadioGroup value={filter} onValueChange={(v) => setFilter(v as FilterId)}>
+                {filters.map((f) => (
+                  <DropdownMenuRadioItem key={f.id} value={f.id} className="h-11 text-base">
+                    {f.label}
+                  </DropdownMenuRadioItem>
+                ))}
+              </DropdownMenuRadioGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </div>
 
