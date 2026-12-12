@@ -1,0 +1,5 @@
+html { background-color: #e0e0e0; }
+html.dark { background-color: #0f172a; }
+body { background-color: #e0e0e0; color: #0f172a; min-height: 100vh; user-select: none; -webkit-user-select: none; }
+.dark body { background-color: #0f172a; color: #f1f5f9; }
+input, textarea { user-select: text; -webkit-user-select: text; }
