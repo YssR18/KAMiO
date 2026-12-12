@@ -27,9 +27,8 @@ jobs:
       - name: Accept Android SDK licenses (the runner already ships the SDK)
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
       - run: pnpm install --frozen-lockfile
-      - name: Build the web app (static) and sync into the Android project
+      - name: Sync the prebuilt web app (app/build) into the Android project
         run: |
-          BUILD_TARGET=android pnpm build
           npx cap sync android
       - name: Build debug APK (installable right away)
         working-directory: android

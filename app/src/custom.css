@@ -1,0 +1,402 @@
+        * {
+            font-family: 'Cairo', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            overscroll-behavior-y: contain;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 5px;
+            height: 5px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(156, 163, 175, 0.4);
+            border-radius: 9999px;
+        }
+
+        /* Staggered FAB Animations */
+        .fab-item {
+            transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+            transform: translateY(20px) scale(0.8);
+            opacity: 0;
+            pointer-events: none;
+        }
+        .fab-open .fab-item {
+            transform: translateY(0) scale(1);
+            opacity: 1;
+            pointer-events: auto;
+        }
+        .fab-open .fab-item:nth-child(1) { transition-delay: 0.05s; }
+        .fab-open .fab-item:nth-child(2) { transition-delay: 0.1s; }
+        .fab-open .fab-item:nth-child(3) { transition-delay: 0.15s; }
+
+        /* Print Receipt Styling */
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            #print-area, #print-area * {
+                visibility: visible;
+            }
+            #print-area {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                background: white !important;
+                color: black !important;
+                padding: 10px;
+            }
+        }
+
+        /* Enforce Western Arabic Numerals */
+        input[type="number"], .num {
+            font-variant-numeric: lining-nums;
+        }
+
+        /*
+         * From Uiverse.io by juanpabl0svn - https://uiverse.io/juanpabl0svn/mighty-fireant-46
+         * MIT License, Copyright (c) alexruix (Alex Ruiz), juanpabl0svn (JuanPabloSanVillegas)
+         */
+        .uiverse-sky-switch {
+            font-size: 16px;
+            position: relative;
+            display: inline-block;
+            width: 3.5em;
+            height: 2em;
+            cursor: pointer;
+            direction: ltr;
+            flex-shrink: 0;
+        }
+
+        .uiverse-sky-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .uiverse-sky-slider {
+            --background: #20262c;
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: var(--background);
+            transition: 0.5s;
+            border-radius: 30px;
+            overflow: hidden;
+        }
+
+        .uiverse-sky-slider:before {
+            position: absolute;
+            content: "";
+            height: 1.4em;
+            width: 1.4em;
+            border-radius: 50%;
+            left: 10%;
+            bottom: 15%;
+            box-shadow: inset 8px -4px 0px 0px #ececd9, -4px 1px 4px 0px #dadada;
+            background: var(--background);
+            transition: 0.5s;
+        }
+
+        .uiverse-sky-decoration {
+            position: absolute;
+            content: "";
+            height: 2px;
+            width: 2px;
+            border-radius: 50%;
+            right: 20%;
+            top: 15%;
+            background: #e5f041e6;
+            backdrop-filter: blur(10px);
+            transition: all 0.5s;
+            box-shadow: -7px 10px 0 #e5f041e6, 8px 15px 0 #e5f041e6, -17px 1px 0 #e5f041e6,
+                -20px 10px 0 #e5f041e6, -7px 23px 0 #e5f041e6, -15px 25px 0 #e5f041e6;
+            pointer-events: none;
+        }
+
+        .uiverse-sky-switch input:checked ~ .uiverse-sky-decoration {
+            transform: translateX(-20px);
+            width: 10px;
+            height: 10px;
+            background: white;
+            box-shadow: -12px 0 0 white, -6px 0 0 1.6px white, 5px 15px 0 1px white,
+                1px 17px 0 white, 10px 17px 0 white;
+        }
+
+        .uiverse-sky-switch input:checked + .uiverse-sky-slider {
+            background-color: #5494de;
+        }
+
+        .uiverse-sky-switch input:checked + .uiverse-sky-slider:before {
+            transform: translateX(100%);
+            box-shadow: inset 15px -4px 0px 15px #efdf2b, 0 0 10px 0px #efdf2b;
+        }
+
+        /*
+         * From Uiverse.io by gharsh11032000 - https://uiverse.io/gharsh11032000/tiny-falcon-15
+         * MIT License, Copyright (c) gharsh11032000 (Harsh Gupta)
+         */
+        .uiverse-price-tabs {
+            display: flex;
+            gap: 6px;
+            direction: ltr;
+            position: relative;
+            z-index: 1;
+            flex-shrink: 0;
+        }
+
+        .uiverse-price-tab-group input {
+            appearance: none;
+            position: absolute;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .uiverse-price-tab-group label {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 36px;
+            height: 36px;
+            line-height: 1.6;
+            border: 1px solid #cbd5e1;
+            border-radius: 11px;
+            cursor: pointer;
+            font-weight: 800;
+            font-size: 13px;
+            position: relative;
+            background-color: transparent;
+            transition: all 0.48s cubic-bezier(0.23, 1, 0.32, 1);
+        }
+
+        .dark .uiverse-price-tab-group label {
+            border-color: #334155;
+            color: #cbd5e1;
+        }
+
+        .uiverse-price-tab-group label::after {
+            content: "";
+            position: absolute;
+            bottom: -22px;
+            left: 50%;
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background-color: #0a3cff;
+            transform: translateX(-50%);
+            transform-origin: 0 0;
+            scale: 0;
+            opacity: 0;
+            z-index: -1;
+            transition: all 0.48s 0.2s cubic-bezier(0.23, 1, 0.32, 1);
+        }
+
+        .uiverse-price-tab-group label::before {
+            content: "";
+            position: absolute;
+            top: -18px;
+            left: 50%;
+            width: 36px;
+            height: 36px;
+            border-radius: 11px;
+            background-color: #0a3cff;
+            transform: translate(-50%, -50%);
+            z-index: -1;
+            opacity: 0;
+            scale: 0;
+            transform-origin: 0 0;
+            transition: all 0.48s cubic-bezier(0.23, 1, 0.32, 1);
+        }
+
+        .uiverse-price-tab-group label:hover {
+            border-color: #0a3cff;
+            color: #0a3cff;
+        }
+
+        .uiverse-price-tab-group input:checked + label {
+            border-color: transparent;
+            color: #ffffff;
+            scale: 1.08;
+        }
+
+        .uiverse-price-tab-group input:checked + label::after {
+            bottom: -10px;
+            opacity: 1;
+            scale: 1;
+            box-shadow:
+                0rem 6px 13px rgba(10, 60, 255, 0.1),
+                0rem 24px 24px rgba(10, 60, 255, 0.09),
+                0rem 55px 33px rgba(10, 60, 255, 0.05),
+                0rem 97px 39px rgba(10, 60, 255, 0.01),
+                0rem 152px 43px rgba(10, 60, 255, 0);
+        }
+
+        .uiverse-price-tab-group input:checked + label::before {
+            opacity: 1;
+            scale: 1;
+            top: 50%;
+            box-shadow:
+                0rem 6px 13px rgba(10, 60, 255, 0.1),
+                0rem 24px 24px rgba(10, 60, 255, 0.09),
+                0rem 55px 33px rgba(10, 60, 255, 0.05),
+                0rem 97px 39px rgba(10, 60, 255, 0.01),
+                0rem 152px 43px rgba(10, 60, 255, 0);
+        }
+
+        /*
+         * From Uiverse.io by JulanDeAlb - https://uiverse.io/JulanDeAlb/tall-swan-6
+         * MIT License, Copyright (c) JulanDeAlb (JulanDeAlb)
+         */
+        .uiverse-pos-hamburger {
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 38px;
+            height: 38px;
+            border-radius: 0.75rem;
+            background-color: #f1f5f9;
+            transition: background-color 0.2s;
+            flex-shrink: 0;
+        }
+
+        .uiverse-pos-hamburger:hover {
+            background-color: #e2e8f0;
+        }
+
+        .dark .uiverse-pos-hamburger {
+            background-color: #1e293b;
+        }
+
+        .dark .uiverse-pos-hamburger:hover {
+            background-color: #334155;
+        }
+
+        .uiverse-pos-hamburger input {
+            display: none;
+        }
+
+        .uiverse-pos-hamburger svg {
+            height: 1.75em;
+            transition: transform 600ms cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .uiverse-pos-hamburger-line {
+            fill: none;
+            stroke: #334155;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            stroke-width: 3;
+            transition: stroke-dasharray 600ms cubic-bezier(0.4, 0, 0.2, 1),
+                        stroke-dashoffset 600ms cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .dark .uiverse-pos-hamburger-line {
+            stroke: #ffffff;
+        }
+
+        .uiverse-pos-hamburger-line-top-bottom {
+            stroke-dasharray: 12 63;
+        }
+
+        .uiverse-pos-hamburger input:checked + svg {
+            transform: rotate(-45deg);
+        }
+
+        .uiverse-pos-hamburger input:checked + svg .uiverse-pos-hamburger-line-top-bottom {
+            stroke-dasharray: 20 300;
+            stroke-dashoffset: -32.42;
+        }
+
+        /*
+         * From Uiverse.io by adamgiebl - https://uiverse.io/adamgiebl/strong-zebra-87
+         * MIT License, Copyright (c) adamgiebl (Adam Giebl)
+         */
+        .uiverse-neumorphic-card {
+            border-radius: 30px;
+            background: #e0e0e0;
+            box-shadow: 15px 15px 30px #bebebe,
+                        -15px -15px 30px #ffffff;
+            transition: transform 0.25s ease, box-shadow 0.25s ease;
+        }
+
+        .uiverse-neumorphic-card:active {
+            transform: scale(0.97);
+        }
+
+        .dark .uiverse-neumorphic-card {
+            background: #1e293b;
+            box-shadow: 15px 15px 30px #0f172a,
+                        -15px -15px 30px #334155;
+        }
+
+        /*
+         * From Uiverse.io by risabbir - https://uiverse.io/risabbir/smart-husky-6
+         * MIT License, Copyright (c) risabbir (R. Sabbir)
+         * Adapted for Top-Header Party Add Button moving smoothly to Screen Center with Dual Pop-out Cards
+         */
+        .uiverse-party-nav-trigger {
+            position: relative;
+            width: 42px;
+            height: 42px;
+            border-radius: 9999px;
+            z-index: 60;
+            transition: all 0.55s cubic-bezier(0.68, -0.55, 0.27, 1.55);
+            flex-shrink: 0;
+        }
+
+        .uiverse-party-nav-trigger.is-centered {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            width: 58px;
+            height: 58px;
+            transform: translate(-50%, -50%) scale(1.1);
+            background-color: #2563eb;
+        }
+
+        .uiverse-party-nav-trigger .uiverse-plus-svg {
+            transition: transform 0.5s ease-in-out;
+        }
+
+        .uiverse-party-nav-trigger.is-centered .uiverse-plus-svg {
+            transform: rotate(45deg);
+        }
+
+        .uiverse-party-pop-card {
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.55s cubic-bezier(0.68, -0.55, 0.27, 1.55);
+        }
+
+        .uiverse-party-overlay-open .uiverse-party-pop-left {
+            transition-delay: 0.14s;
+        }
+
+        /* Interactive 6-Digit PIN Boxes */
+        .pin-box-input {
+            transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+            caret-color: #16a34a;
+        }
+        .pin-box-input:focus {
+            transform: translateY(-2px) scale(1.04);
+            box-shadow: 0 8px 20px -6px rgba(22, 163, 74, 0.35);
+        }
+        .pin-box-input.has-value {
+            border-color: #16a34a;
+            background-color: #f0fdf4;
+        }
+        .dark .pin-box-input.has-value {
+            background-color: rgba(20, 83, 45, 0.25);
+            border-color: #22c55e;
+        }

@@ -1,0 +1,1172 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>KAMiO - نظام المبيعات والمخزون</title>
+    <meta name="theme-color" content="#16a34a">
+    <meta name="color-scheme" content="light dark">
+    <link rel="icon" href="icon.png">
+    <link rel="stylesheet" href="app.css">
+</head>
+</head>
+<body class="bg-[#e0e0e0] text-slate-900 dark:bg-slate-900 dark:text-slate-100 transition-colors duration-200 min-h-screen select-none">
+
+    <!-- Hidden Print Area -->
+    <div id="print-area" class="hidden"></div>
+
+    <!-- ========================================== -->
+    <!-- 1. LOGIN SCREEN                            -->
+    <!-- ========================================== -->
+    <div id="screen-login" class="min-h-screen flex flex-col justify-center items-center p-5">
+        <div class="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl shadow-xl border border-slate-200 dark:border-slate-800 p-6 sm:p-8">
+            <!-- Fixed App Icon & Modern Brand Title -->
+            <div class="flex flex-col items-center mb-6">
+                <div id="login-logo-container" class="w-28 h-28 rounded-3xl bg-white dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 flex items-center justify-center overflow-hidden shadow-md p-1.5">
+                    <!-- Custom Default App Logo SVG -->
+                </div>
+                <div dir="ltr" class="mt-3 text-3xl font-black tracking-wider bg-gradient-to-r from-[#15476a] via-[#288d9c] to-[#f59223] bg-clip-text text-transparent select-none">
+                    KAMiO
+                </div>
+                <h1 class="text-xl font-extrabold mt-1 text-slate-800 dark:text-white">تسجيل الدخول</h1>
+            </div>
+
+            <!-- Login Form -->
+            <form id="login-form" onsubmit="handleLogin(event)" class="space-y-5">
+                <!-- Arabic Username -->
+                <div>
+                    <label class="block text-sm font-bold mb-1.5 text-slate-700 dark:text-slate-300">اسم المستخدم (بالعربية فقط)</label>
+                    <input type="text" id="login-username" required placeholder="أدخل اسمك بالعربية"
+                        oninput="validateArabicName(this)"
+                        class="w-full px-4 py-3.5 rounded-2xl bg-slate-100 dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 focus:border-brandGreen focus:bg-white dark:focus:bg-slate-900 font-bold text-base outline-none transition-all">
+                    <p id="username-error" class="hidden text-xs font-bold text-brandRed mt-1.5 flex items-center gap-1">
+                        <i data-lucide="alert-circle" class="w-4 h-4"></i>
+                        <span>يُسمح بالحروف العربية والمسافات فقط</span>
+                    </p>
+                </div>
+
+                <!-- 6-Digit Password Interactive Boxes -->
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label class="block text-sm font-bold text-slate-700 dark:text-slate-300">كلمة السر (6 أرقام)</label>
+                        <button type="button" onclick="clearPinBoxes()" class="text-[11px] font-bold text-slate-400 hover:text-brandRed transition-colors">مسح</button>
+                    </div>
+                    <input type="hidden" id="login-password" value="">
+                    <div id="pin-boxes-container" dir="ltr" class="grid grid-cols-6 gap-2">
+                        <input type="password" inputmode="numeric" maxlength="1" autocomplete="one-time-code" aria-label="الرقم الأول"
+                            class="pin-box-input w-full h-13 sm:h-14 rounded-2xl bg-slate-100 dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 focus:border-brandGreen focus:bg-white dark:focus:bg-slate-900 outline-none text-center text-xl font-extrabold num">
+                        <input type="password" inputmode="numeric" maxlength="1" autocomplete="one-time-code" aria-label="الرقم الثاني"
+                            class="pin-box-input w-full h-13 sm:h-14 rounded-2xl bg-slate-100 dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 focus:border-brandGreen focus:bg-white dark:focus:bg-slate-900 outline-none text-center text-xl font-extrabold num">
+                        <input type="password" inputmode="numeric" maxlength="1" autocomplete="one-time-code" aria-label="الرقم الثالث"
+                            class="pin-box-input w-full h-13 sm:h-14 rounded-2xl bg-slate-100 dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 focus:border-brandGreen focus:bg-white dark:focus:bg-slate-900 outline-none text-center text-xl font-extrabold num">
+                        <input type="password" inputmode="numeric" maxlength="1" autocomplete="one-time-code" aria-label="الرقم الرابع"
+                            class="pin-box-input w-full h-13 sm:h-14 rounded-2xl bg-slate-100 dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 focus:border-brandGreen focus:bg-white dark:focus:bg-slate-900 outline-none text-center text-xl font-extrabold num">
+                        <input type="password" inputmode="numeric" maxlength="1" autocomplete="one-time-code" aria-label="الرقم الخامس"
+                            class="pin-box-input w-full h-13 sm:h-14 rounded-2xl bg-slate-100 dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 focus:border-brandGreen focus:bg-white dark:focus:bg-slate-900 outline-none text-center text-xl font-extrabold num">
+                        <input type="password" inputmode="numeric" maxlength="1" autocomplete="one-time-code" aria-label="الرقم السادس"
+                            class="pin-box-input w-full h-13 sm:h-14 rounded-2xl bg-slate-100 dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 focus:border-brandGreen focus:bg-white dark:focus:bg-slate-900 outline-none text-center text-xl font-extrabold num">
+                    </div>
+                    <p id="password-error" class="hidden text-xs font-bold text-brandRed mt-1.5 flex items-center gap-1">
+                        <i data-lucide="alert-circle" class="w-4 h-4"></i>
+                        <span>كلمة السر يجب أن تتكون من 6 أرقام صحيحة</span>
+                    </p>
+                </div>
+
+                <button type="submit" class="w-full py-4 rounded-2xl bg-brandGreen hover:bg-green-700 active:scale-[0.98] text-white font-extrabold text-lg shadow-lg shadow-green-600/20 transition-all flex items-center justify-center gap-2">
+                    <span>دخول للتطبيق</span>
+                    <i data-lucide="arrow-left" class="w-5 h-5"></i>
+                </button>
+
+                <!-- Biometric Button if enabled -->
+                <button type="button" id="btn-biometric-login" onclick="handleBiometricLogin()" class="hidden w-full py-3.5 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-white font-bold text-base transition-all flex items-center justify-center gap-2">
+                    <i data-lucide="fingerprint" class="w-6 h-6 text-brandGreen"></i>
+                    <span>الدخول بالبصمة</span>
+                </button>
+            </form>
+
+            <div id="default-pin-hint" class="mt-6 pt-4 border-t border-slate-100 dark:border-slate-800 text-center">
+                <p class="text-xs text-slate-500">كلمة السر الافتراضية للتجربة: <span class="font-bold text-slate-800 dark:text-slate-200 num">123456</span></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- MAIN APP WRAPPER                           -->
+    <!-- ========================================== -->
+    <div id="app-main" class="hidden min-h-screen flex flex-col max-w-2xl mx-auto bg-[#e0e0e0] dark:bg-slate-900 shadow-2xl">
+
+        <!-- ========================================== -->
+        <!-- 2. DASHBOARD / HOME SCREEN                 -->
+        <!-- ========================================== -->
+        <div id="view-home" class="flex-1 flex flex-col p-4 sm:p-6">
+            <!-- Top Bar -->
+            <header class="uiverse-neumorphic-card flex items-center justify-between p-4 mb-6">
+                <div class="flex items-center gap-3">
+                    <div id="header-logo" class="w-14 h-14 rounded-2xl bg-white dark:bg-slate-800 flex items-center justify-center overflow-hidden border border-slate-200 dark:border-slate-700 p-1 shadow-xs">
+                        <!-- Custom Default App Logo SVG -->
+                    </div>
+                    <div>
+                        <span class="text-xs text-slate-400 block">مرحباً بك،</span>
+                        <h2 id="display-username" class="text-lg font-extrabold text-slate-800 dark:text-white leading-tight">التاجر</h2>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2.5">
+                    <!-- From Uiverse.io by juanpabl0svn - https://uiverse.io/juanpabl0svn/mighty-fireant-46 -->
+                    <!-- MIT License, Copyright (c) alexruix (Alex Ruiz), juanpabl0svn (JuanPabloSanVillegas) -->
+                    <label for="header-sky-switch" class="uiverse-sky-switch" title="تبديل الوضع الداكن والفاتح">
+                        <input id="header-sky-switch" type="checkbox" onchange="handleThemeSwitchChange(this.checked)" />
+                        <span class="uiverse-sky-slider"></span>
+                        <span class="uiverse-sky-decoration"></span>
+                    </label>
+                    <!-- Settings Button -->
+                    <button onclick="navigateTo('settings')" class="p-3 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors" title="الإعدادات">
+                        <i data-lucide="settings" class="w-5 h-5"></i>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Quick Status Summary Strip (Clean & Minimal) -->
+            <div class="grid grid-cols-2 gap-4 mb-6">
+                <div class="uiverse-neumorphic-card p-4">
+                    <span class="text-xs text-slate-500 dark:text-slate-400 block mb-1">مبيعات اليوم</span>
+                    <span id="dash-today-sales" class="text-xl font-extrabold text-brandGreen num">0.00</span>
+                </div>
+                <div class="uiverse-neumorphic-card p-4">
+                    <span class="text-xs text-slate-500 dark:text-slate-400 block mb-1">إجمالي الديون</span>
+                    <span id="dash-total-debts" class="text-xl font-extrabold text-brandRed num">0.00</span>
+                </div>
+            </div>
+
+            <!-- 4 Main Sections Grid -->
+            <div class="grid grid-cols-2 gap-5 flex-1 content-start">
+                <!-- 1. Sales Section -->
+                <button onclick="navigateTo('pos')" class="uiverse-neumorphic-card p-6 flex flex-col items-center justify-center text-center gap-3 aspect-square cursor-pointer">
+                    <div class="w-16 h-16 rounded-2xl bg-green-100 dark:bg-green-950/60 text-brandGreen flex items-center justify-center">
+                        <i data-lucide="shopping-cart" class="w-8 h-8"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-xl font-extrabold text-slate-800 dark:text-white">قسم البيع</h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-300 mt-1">نقطة البيع السريعة</p>
+                    </div>
+                </button>
+
+                <!-- 2. Customers & Suppliers Section -->
+                <button onclick="navigateTo('customers')" class="uiverse-neumorphic-card p-6 flex flex-col items-center justify-center text-center gap-3 aspect-square cursor-pointer">
+                    <div class="w-16 h-16 rounded-2xl bg-white/80 dark:bg-slate-800 text-slate-800 dark:text-slate-200 flex items-center justify-center">
+                        <i data-lucide="users" class="w-8 h-8"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-lg sm:text-xl font-extrabold text-slate-800 dark:text-white leading-snug">العملاء والموردين</h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-300 mt-1">الزبائن والموردون والديون</p>
+                    </div>
+                </button>
+
+                <!-- 3. Invoices Section -->
+                <button onclick="navigateTo('invoices')" class="uiverse-neumorphic-card p-6 flex flex-col items-center justify-center text-center gap-3 aspect-square cursor-pointer">
+                    <div class="w-16 h-16 rounded-2xl bg-orange-100 dark:bg-orange-950/60 text-brandOrange flex items-center justify-center">
+                        <i data-lucide="file-text" class="w-8 h-8"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-xl font-extrabold text-slate-800 dark:text-white">قسم الفواتير</h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-300 mt-1">المبيعات والمشتريات</p>
+                    </div>
+                </button>
+
+                <!-- 4. Products Section -->
+                <button onclick="navigateTo('products')" class="uiverse-neumorphic-card p-6 flex flex-col items-center justify-center text-center gap-3 aspect-square cursor-pointer">
+                    <div class="w-16 h-16 rounded-2xl bg-white/80 dark:bg-slate-800 text-slate-800 dark:text-slate-200 flex items-center justify-center">
+                        <i data-lucide="package" class="w-8 h-8"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-xl font-extrabold text-slate-800 dark:text-white">المنتجات</h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-300 mt-1">المخزون والأسعار والباركود</p>
+                    </div>
+                </button>
+            </div>
+        </div>
+
+        <!-- MODAL 10: POS PRODUCT INFO POPUP -->
+        <div id="modal-pos-product-info" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+            <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-3xl p-5 shadow-2xl space-y-4 border border-slate-200 dark:border-slate-800">
+                <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+                    <h3 class="font-extrabold text-lg flex items-center gap-2">
+                        <i data-lucide="info" class="w-5 h-5 text-brandGreen"></i>
+                        <span>معلومات المنتج</span>
+                    </h3>
+                    <button onclick="closeModal('modal-pos-product-info')" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <div id="pos-prod-info-content" class="space-y-3 text-sm"></div>
+
+                <button onclick="closeModal('modal-pos-product-info')" class="w-full py-3 rounded-2xl bg-slate-900 dark:bg-slate-700 text-white font-bold text-sm">إغلاق</button>
+            </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- 3. POINT OF SALE (POS) SECTION             -->
+        <!-- ========================================== -->
+        <div id="view-pos" class="hidden flex-1 flex flex-col min-h-screen">
+            <!-- Top POS Header -->
+            <div class="bg-white dark:bg-slate-900 p-3 border-b border-slate-200 dark:border-slate-800 sticky top-0 z-30 space-y-2.5">
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="navigateTo('home')" class="p-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 shrink-0">
+                        <i data-lucide="arrow-right" class="w-5 h-5"></i>
+                    </button>
+
+                    <!-- Customer Search -->
+                    <div class="relative flex-1">
+                        <input type="text" id="pos-customer-search" placeholder="بحث عن عميل..." autocomplete="off"
+                            onfocus="filterPosCustomers(this.value)" oninput="filterPosCustomers(this.value)"
+                            class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-xs sm:text-sm font-bold outline-none focus:ring-2 focus:ring-brandGreen">
+                        <button type="button" id="pos-clear-customer" onclick="clearPosCustomer()" class="hidden absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-brandRed">
+                            <i data-lucide="x" class="w-4 h-4"></i>
+                        </button>
+                        <div id="pos-customer-dropdown" class="hidden absolute right-0 left-0 top-full mt-1.5 bg-white dark:bg-slate-800 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-700 max-h-48 overflow-y-auto z-40"></div>
+                    </div>
+
+                    <!-- From Uiverse.io by gharsh11032000 - https://uiverse.io/gharsh11032000/tiny-falcon-15 -->
+                    <!-- MIT License, Copyright (c) gharsh11032000 (Harsh Gupta) -->
+                    <div class="uiverse-price-tabs" title="اختيار فئة السعر">
+                        <div class="uiverse-price-tab-group">
+                            <input checked id="pos-price-tab-1" name="pos-price-tier" value="1" type="radio" onchange="setPriceTier(1)" />
+                            <label for="pos-price-tab-1"><span>1</span></label>
+                        </div>
+                        <div class="uiverse-price-tab-group">
+                            <input id="pos-price-tab-2" name="pos-price-tier" value="2" type="radio" onchange="setPriceTier(2)" />
+                            <label for="pos-price-tab-2"><span>2</span></label>
+                        </div>
+                        <div class="uiverse-price-tab-group">
+                            <input id="pos-price-tab-3" name="pos-price-tier" value="3" type="radio" onchange="setPriceTier(3)" />
+                            <label for="pos-price-tab-3"><span>3</span></label>
+                        </div>
+                    </div>
+
+                    <!-- From Uiverse.io by JulanDeAlb - https://uiverse.io/JulanDeAlb/tall-swan-6 -->
+                    <!-- MIT License, Copyright (c) JulanDeAlb (JulanDeAlb) -->
+                    <div id="pos-menu-wrapper" class="relative">
+                        <label class="uiverse-pos-hamburger" title="خيارات الفاتورة">
+                            <input id="pos-hamburger-checkbox" type="checkbox" onchange="togglePosMenu(this.checked)">
+                            <svg viewBox="0 0 32 32">
+                                <path class="uiverse-pos-hamburger-line uiverse-pos-hamburger-line-top-bottom" d="M27 10 13 10C10.8 10 9 8.2 9 6 9 3.5 10.8 2 13 2 15.2 2 17 3.8 17 6L17 26C17 28.2 18.8 30 21 30 23.2 30 25 28.2 25 26 25 23.8 23.2 22 21 22L7 22"></path>
+                                <path class="uiverse-pos-hamburger-line" d="M7 16 27 16"></path>
+                            </svg>
+                        </label>
+                        <div id="pos-options-menu" class="hidden absolute left-0 top-full mt-2 w-48 bg-white dark:bg-slate-800 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-700 overflow-hidden z-50">
+                            <button type="button" onclick="reprintLastInvoice()" class="w-full px-4 py-3 text-right text-xs font-bold hover:bg-slate-100 dark:hover:bg-slate-700 flex items-center gap-2 border-b border-slate-100 dark:border-slate-700">
+                                <i data-lucide="printer" class="w-4 h-4 text-brandGreen"></i>
+                                <span>إعادة طباعة الفاتورة</span>
+                            </button>
+                            <button type="button" onclick="openPosInvoiceSelector('edit')" class="w-full px-4 py-3 text-right text-xs font-bold hover:bg-slate-100 dark:hover:bg-slate-700 flex items-center gap-2 border-b border-slate-100 dark:border-slate-700">
+                                <i data-lucide="edit-3" class="w-4 h-4 text-brandOrange"></i>
+                                <span>تعديل فاتورة</span>
+                            </button>
+                            <button type="button" onclick="openPosInvoiceSelector('delete')" class="w-full px-4 py-3 text-right text-xs font-bold text-brandRed hover:bg-red-50 dark:hover:bg-red-950/30 flex items-center gap-2">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                <span>حذف فاتورة</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Product Search + Products Catalog Button + Camera Barcode Button -->
+                <div class="flex items-center gap-2">
+                    <div class="relative flex-1">
+                        <input type="text" id="pos-product-search" placeholder="ابحث عن منتج بالاسم أو الباركود..." autocomplete="off"
+                            oninput="filterPosProducts(this.value)"
+                            class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-xs sm:text-sm font-bold outline-none focus:ring-2 focus:ring-brandGreen">
+                        <div id="pos-product-dropdown" class="hidden absolute right-0 left-0 top-full mt-1.5 bg-white dark:bg-slate-800 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-700 max-h-56 overflow-y-auto z-40"></div>
+                    </div>
+
+                    <button type="button" onclick="openPosProductsCatalog()" class="p-2.5 rounded-2xl bg-brandGreen text-white hover:bg-green-700 active:scale-95 transition-all shrink-0" title="قائمة المنتجات">
+                        <i data-lucide="layout-grid" class="w-5 h-5"></i>
+                    </button>
+
+                    <button type="button" onclick="openBarcodeScanner('pos')" class="p-2.5 rounded-2xl bg-slate-900 dark:bg-slate-700 text-white active:scale-95 transition-all shrink-0" title="مسح الباركود">
+                        <i data-lucide="camera" class="w-5 h-5"></i>
+                    </button>
+                </div>
+
+                <div id="pos-edit-badge" class="hidden px-3 py-1 rounded-xl bg-orange-100 dark:bg-orange-950/50 text-brandOrange text-xs font-extrabold flex items-center justify-between">
+                    <span>وضع تعديل فاتورة سابقة</span>
+                    <button type="button" onclick="finishCheckoutFlow()" class="underline">إلغاء التعديل</button>
+                </div>
+            </div>
+
+            <!-- Selected Cart Items List -->
+            <div id="pos-cart-list" class="p-3 space-y-2 flex-1 overflow-y-auto pb-28">
+                <div id="pos-empty-state" class="h-full flex flex-col items-center justify-center text-slate-400 py-10">
+                    <i data-lucide="shopping-bag" class="w-14 h-14 mb-2 opacity-30"></i>
+                    <p class="font-bold text-sm">قائمة البيع فارغة</p>
+                    <p class="text-xs mt-1">ابحث عن منتج أو امسح الباركود لإضافته</p>
+                </div>
+            </div>
+
+            <!-- Fixed Bottom Bar: Total, Old Debt, Confirm Check Button -->
+            <div class="bg-white dark:bg-slate-900 p-3.5 border-t border-slate-200 dark:border-slate-800 sticky bottom-0 z-20 flex items-center justify-between gap-2.5 shadow-lg">
+                <div class="flex items-center gap-2 flex-1 overflow-x-auto">
+                    <div class="bg-green-50 dark:bg-green-950/40 border border-green-200 dark:border-green-900/50 px-3.5 py-2 rounded-2xl flex-1 min-w-[110px]">
+                        <span class="text-[11px] font-bold text-slate-500 block">المجموع</span>
+                        <span id="pos-total-display" class="text-lg font-extrabold text-brandGreen num">0.00</span>
+                    </div>
+                    <div id="pos-old-debt-card" class="hidden bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/50 px-3.5 py-2 rounded-2xl min-w-[100px]">
+                        <span class="text-[11px] font-bold text-slate-500 block">الحساب القديم</span>
+                        <span id="pos-old-debt-display" class="text-base font-extrabold text-brandRed num">0.00</span>
+                    </div>
+                </div>
+
+                <button type="button" onclick="openCheckoutModal()" class="w-14 h-14 rounded-2xl bg-brandGreen hover:bg-green-700 active:scale-95 text-white flex items-center justify-center shadow-lg shadow-green-600/25 shrink-0" title="تأكيد البيع">
+                    <i data-lucide="check" class="w-7 h-7 stroke-[2.75]"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- 4. CUSTOMERS & SUPPLIERS SECTION           -->
+        <!-- ========================================== -->
+        <div id="view-customers" class="hidden flex-1 flex flex-col min-h-screen relative">
+            <div class="bg-white dark:bg-slate-900 p-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between sticky top-0 z-20">
+                <div class="flex items-center gap-2">
+                    <button onclick="navigateTo('home')" class="p-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800">
+                        <i data-lucide="arrow-right" class="w-5 h-5"></i>
+                    </button>
+                    <h2 class="font-extrabold text-lg">العملاء والموردين</h2>
+                </div>
+
+                <!-- From Uiverse.io by risabbir - https://uiverse.io/risabbir/smart-husky-6 -->
+                <!-- MIT License, Copyright (c) risabbir (R. Sabbir) -->
+                <div class="w-[42px] h-[42px] flex items-center justify-center">
+                    <button type="button" id="party-circle-fab" onclick="togglePartyAddMenu()"
+                        class="uiverse-party-nav-trigger bg-[#3b82f6] hover:bg-[#2563eb] text-white flex items-center justify-center shadow-md"
+                        title="إضافة عميل أو مورد">
+                        <svg class="uiverse-plus-svg w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"></path>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Two Tabs Switcher: العملاء / الموردين -->
+            <div class="px-4 pt-4">
+                <div class="grid grid-cols-2 gap-2 p-1.5 bg-slate-200/70 dark:bg-slate-800 rounded-2xl">
+                    <button type="button" id="tab-parties-customers" onclick="switchPartiesTab('customer')"
+                        class="py-2.5 rounded-xl font-extrabold text-sm bg-white dark:bg-slate-900 text-brandGreen shadow-sm transition-all flex items-center justify-center gap-1.5">
+                        <i data-lucide="users" class="w-4 h-4"></i>
+                        <span>العملاء</span>
+                    </button>
+                    <button type="button" id="tab-parties-suppliers" onclick="switchPartiesTab('supplier')"
+                        class="py-2.5 rounded-xl font-extrabold text-sm text-slate-600 dark:text-slate-300 transition-all flex items-center justify-center gap-1.5">
+                        <i data-lucide="truck" class="w-4 h-4"></i>
+                        <span>الموردين</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Search Customers / Suppliers -->
+            <div class="p-4 pb-2">
+                <input type="text" id="customers-search-input" placeholder="بحث بالاسم أو رقم الهاتف..." oninput="renderCustomersList()"
+                    class="w-full px-4 py-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-sm font-bold outline-none focus:border-brandGreen">
+            </div>
+
+            <!-- Customers / Suppliers Cards List -->
+            <div id="customers-list-container" class="p-4 space-y-3 flex-1 overflow-y-auto pb-8"></div>
+
+            <!-- Backdrop Blur Overlay + Dual Pop-out Cards (Right: Customer, Left: Supplier) -->
+            <div id="party-add-backdrop" onclick="closePartyAddMenu()" class="hidden fixed inset-0 z-50 bg-slate-950/45 backdrop-blur-md flex items-center justify-center p-4 transition-opacity duration-300">
+                <div onclick="event.stopPropagation()" class="w-full max-w-sm flex items-center justify-between gap-20 relative">
+                    <!-- Pop-out Card Right: Add Customer -->
+                    <button type="button" onclick="openAddPartyWithType('customer')"
+                        class="uiverse-party-pop-card uiverse-party-pop-right flex-1 bg-white dark:bg-slate-900 border border-white/70 dark:border-slate-700 rounded-3xl p-4 shadow-2xl flex flex-col items-center justify-center gap-2.5 text-center hover:scale-105 active:scale-95">
+                        <div class="w-12 h-12 rounded-2xl bg-green-100 dark:bg-green-950/60 text-brandGreen flex items-center justify-center shadow-sm">
+                            <i data-lucide="user-plus" class="w-6 h-6"></i>
+                        </div>
+                        <span class="font-extrabold text-sm text-slate-800 dark:text-white">إضافة عميل</span>
+                    </button>
+
+                    <!-- Pop-out Card Left: Add Supplier -->
+                    <button type="button" onclick="openAddPartyWithType('supplier')"
+                        class="uiverse-party-pop-card uiverse-party-pop-left flex-1 bg-white dark:bg-slate-900 border border-white/70 dark:border-slate-700 rounded-3xl p-4 shadow-2xl flex flex-col items-center justify-center gap-2.5 text-center hover:scale-105 active:scale-95">
+                        <div class="w-12 h-12 rounded-2xl bg-orange-100 dark:bg-orange-950/60 text-brandOrange flex items-center justify-center shadow-sm">
+                            <i data-lucide="truck" class="w-6 h-6"></i>
+                        </div>
+                        <span class="font-extrabold text-sm text-slate-800 dark:text-white">إضافة مورد</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Add Customer / Supplier Full Page -->
+        <div id="view-customer-add" class="hidden flex-1 flex flex-col min-h-screen bg-white dark:bg-slate-900">
+            <div class="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center gap-2">
+                <button onclick="navigateTo('customers')" class="p-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800">
+                    <i data-lucide="arrow-right" class="w-5 h-5"></i>
+                </button>
+                <h2 id="add-party-page-title" class="font-extrabold text-lg">إضافة عميل جديد</h2>
+            </div>
+
+            <form onsubmit="saveNewCustomer(event)" class="p-5 space-y-4 flex-1 overflow-y-auto">
+                <div>
+                    <label id="add-party-name-label" class="block text-sm font-bold mb-1">اسم العميل *</label>
+                    <input type="text" id="cust-name" required placeholder="الاسم الكامل"
+                        class="w-full px-4 py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 font-bold outline-none focus:ring-2 focus:ring-brandGreen">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-bold mb-1">رقم الهاتف</label>
+                    <input type="tel" id="cust-phone" inputmode="numeric" placeholder="05XXXXXXXX"
+                        class="w-full px-4 py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 font-bold outline-none focus:ring-2 focus:ring-brandGreen num">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-bold mb-1">العنوان</label>
+                    <input type="text" id="cust-address" placeholder="الحي / المدينة"
+                        class="w-full px-4 py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 font-bold outline-none focus:ring-2 focus:ring-brandGreen">
+                </div>
+
+                <!-- Two adjacent buttons: Allowed vs Forbidden Debt (Shown for Customers) -->
+                <div id="party-debt-permission-section">
+                    <label class="block text-sm font-bold mb-1.5">حالة الاستدانة</label>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <button type="button" id="btn-debt-allowed" onclick="setDebtPermission(true)"
+                            class="py-3.5 px-3 rounded-2xl font-extrabold text-sm border-2 border-brandGreen bg-brandGreen text-white transition-all flex items-center justify-center gap-1.5">
+                            <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                            <span>مسموح له بالاستدانة</span>
+                        </button>
+                        <button type="button" id="btn-debt-forbidden" onclick="setDebtPermission(false)"
+                            class="py-3.5 px-3 rounded-2xl font-extrabold text-sm border-2 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 transition-all flex items-center justify-center gap-1.5">
+                            <i data-lucide="ban" class="w-4 h-4"></i>
+                            <span>ممنوع من الاستدانة</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Optional Debt Limit -->
+                <div id="debt-limit-wrapper">
+                    <label class="block text-sm font-bold mb-1">الحد الأقصى للاستدانة (اختياري)</label>
+                    <input type="number" step="0.01" id="cust-debt-limit" placeholder="اتركه فارغاً لعدم التحديد"
+                        class="w-full px-4 py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 font-bold outline-none focus:ring-2 focus:ring-brandGreen num">
+                </div>
+
+                <!-- Opening Balance -->
+                <div>
+                    <label id="add-party-balance-label" class="block text-sm font-bold mb-1">الرصيد الافتتاحي (دين سابق إن وجد)</label>
+                    <input type="number" step="0.01" id="cust-opening-balance" value="0"
+                        class="w-full px-4 py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 font-bold outline-none focus:ring-2 focus:ring-brandGreen num">
+                </div>
+
+                <div class="pt-4">
+                    <button id="add-party-submit-btn" type="submit" class="w-full py-4 rounded-2xl bg-brandGreen text-white font-extrabold text-lg shadow-lg active:scale-95 transition-all">
+                        حفظ العميل
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Customer / Supplier Details & Ledger Page -->
+        <div id="view-customer-details" class="hidden flex-1 flex flex-col min-h-screen">
+            <div class="bg-white dark:bg-slate-900 p-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between sticky top-0 z-20">
+                <div class="flex items-center gap-2">
+                    <button onclick="navigateTo('customers')" class="p-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800">
+                        <i data-lucide="arrow-right" class="w-5 h-5"></i>
+                    </button>
+                    <h2 id="detail-party-header-title" class="font-extrabold text-lg">ملف العميل</h2>
+                </div>
+                <button onclick="deleteCurrentCustomer()" class="p-2.5 rounded-2xl text-brandRed hover:bg-red-50 dark:hover:bg-red-950/30">
+                    <i data-lucide="trash-2" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="p-4 space-y-4 flex-1 overflow-y-auto">
+                <!-- Top Info Card -->
+                <div class="bg-white dark:bg-slate-900 rounded-3xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <h3 id="detail-cust-name" class="text-xl font-extrabold">اسم العميل</h3>
+                            <p id="detail-cust-phone" class="text-sm text-slate-500 mt-0.5 num">0000000000</p>
+                            <p id="detail-cust-address" class="text-xs text-slate-400 mt-0.5">العنوان</p>
+                        </div>
+                        <span id="detail-cust-status" class="px-3 py-1 rounded-xl text-xs font-bold bg-green-100 text-brandGreen">مسموح الاستدانة</span>
+                    </div>
+                </div>
+
+                <!-- Two cards -->
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="bg-white dark:bg-slate-900 rounded-3xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm">
+                        <span id="detail-party-debt-label" class="text-[11px] font-bold text-slate-500 block mb-1">الرصيد الحالي</span>
+                        <span id="detail-cust-debt" class="text-2xl font-extrabold text-brandRed num block">0.00</span>
+                    </div>
+                    <div class="bg-white dark:bg-slate-900 rounded-3xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm">
+                        <span id="detail-party-total-label" class="text-[11px] font-bold text-slate-500 block mb-1">إجمالي المشتريات</span>
+                        <span id="detail-cust-total" class="text-2xl font-extrabold text-slate-800 dark:text-white num block">0.00</span>
+                    </div>
+                </div>
+
+                <div class="bg-white dark:bg-slate-900 rounded-3xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm">
+                    <!-- Two Action Buttons: Add Debt / Pay Debt -->
+                    <div class="grid grid-cols-2 gap-3">
+                        <button onclick="openDebtActionModal('debt')" class="py-3 rounded-2xl bg-brandRed text-white font-extrabold text-sm flex items-center justify-center gap-1.5 active:scale-95">
+                            <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                            <span id="detail-btn-add-debt-text">إضافة دين</span>
+                        </button>
+                        <button onclick="openDebtActionModal('payment')" class="py-3 rounded-2xl bg-brandGreen text-white font-extrabold text-sm flex items-center justify-center gap-1.5 active:scale-95">
+                            <i data-lucide="check-circle" class="w-4 h-4"></i>
+                            <span id="detail-btn-pay-debt-text">تسديد</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Transactions History -->
+                <div>
+                    <h4 class="font-extrabold text-sm text-slate-500 mb-2.5 px-1">سجل المعاملات</h4>
+                    <div id="detail-cust-transactions" class="space-y-2.5"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- 5. INVOICES SECTION                        -->
+        <!-- ========================================== -->
+        <div id="view-invoices" class="hidden flex-1 flex flex-col min-h-screen relative">
+            <div class="bg-white dark:bg-slate-900 p-4 border-b border-slate-200 dark:border-slate-800 flex items-center gap-2 sticky top-0 z-20">
+                <button onclick="navigateTo('home')" class="p-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800">
+                    <i data-lucide="arrow-right" class="w-5 h-5"></i>
+                </button>
+                <h2 class="font-extrabold text-lg">قسم الفواتير</h2>
+            </div>
+
+            <!-- Search + filter -->
+            <div class="p-3 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex gap-2 relative">
+                <input type="text" id="invoices-search-input" placeholder="بحث باسم العميل أو رقم الفاتورة..." oninput="renderInvoicesList()"
+                    class="flex-1 min-w-0 px-4 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-sm font-bold outline-none focus:ring-2 focus:ring-brandGreen">
+                <button type="button" id="inv-filter-btn" onclick="toggleInvoiceFilterMenu()" class="relative p-3 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200" title="تصفية">
+                    <i data-lucide="list-filter" class="w-5 h-5"></i>
+                    <span id="inv-filter-dot" class="hidden absolute top-1.5 right-1.5 w-2.5 h-2.5 rounded-full bg-brandRed"></span>
+                </button>
+                <div id="inv-filter-menu" class="hidden absolute top-full left-3 mt-1 z-30 w-48 rounded-2xl bg-white dark:bg-slate-800 shadow-xl border border-slate-200 dark:border-slate-700 p-1.5 text-sm font-bold">
+                    <button onclick="setInvoiceFilter('all')" data-f="all" class="inv-filter-opt w-full text-right px-3 py-2 rounded-xl">الكل</button>
+                    <button onclick="setInvoiceFilter('sale')" data-f="sale" class="inv-filter-opt w-full text-right px-3 py-2 rounded-xl">فواتير مبيعات</button>
+                    <button onclick="setInvoiceFilter('purchase')" data-f="purchase" class="inv-filter-opt w-full text-right px-3 py-2 rounded-xl">فواتير مشتريات</button>
+                    <button onclick="setInvoiceFilter('order')" data-f="order" class="inv-filter-opt w-full text-right px-3 py-2 rounded-xl">فواتير طلب</button>
+                    <button onclick="setInvoiceFilter('paid')" data-f="paid" class="inv-filter-opt w-full text-right px-3 py-2 rounded-xl text-brandGreen">مدفوعة</button>
+                    <button onclick="setInvoiceFilter('unpaid')" data-f="unpaid" class="inv-filter-opt w-full text-right px-3 py-2 rounded-xl text-brandRed">غير خالصة</button>
+                </div>
+            </div>
+
+            <!-- Invoices List -->
+            <div id="invoices-list-container" class="p-4 space-y-3 flex-1 overflow-y-auto pb-24"></div>
+
+            <!-- Interactive Floating Action Button (+) with Staggered Options -->
+            <div id="invoices-fab-container" class="fixed bottom-6 left-6 z-30 flex flex-col items-end gap-2.5">
+                <!-- Staggered Options -->
+                <div class="flex flex-col items-end gap-2 mb-1">
+                    <button onclick="startNewInvoiceFromFab('sale')" class="fab-item flex items-center gap-2 bg-brandGreen text-white px-4 py-3 rounded-2xl shadow-lg font-bold text-sm">
+                        <span>فاتورة مبيعات</span>
+                        <i data-lucide="shopping-cart" class="w-4 h-4"></i>
+                    </button>
+                    <button onclick="startNewInvoiceFromFab('purchase')" class="fab-item flex items-center gap-2 bg-slate-900 dark:bg-slate-700 text-white px-4 py-3 rounded-2xl shadow-lg font-bold text-sm">
+                        <span>فاتورة مشتريات</span>
+                        <i data-lucide="truck" class="w-4 h-4"></i>
+                    </button>
+                    <button onclick="startNewInvoiceFromFab('order')" class="fab-item flex items-center gap-2 bg-brandOrange text-white px-4 py-3 rounded-2xl shadow-lg font-bold text-sm">
+                        <span>فاتورة طلب</span>
+                        <i data-lucide="clipboard-list" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <!-- Main (+) Trigger -->
+                <button onclick="toggleInvoicesFab()" id="invoices-fab-btn" class="w-14 h-14 rounded-full bg-brandGreen text-white shadow-xl flex items-center justify-center transition-transform duration-300">
+                    <i data-lucide="plus" class="w-7 h-7 stroke-[2.5]"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- 6. PRODUCTS SECTION                        -->
+        <!-- ========================================== -->
+        <div id="view-products" class="hidden flex-1 flex flex-col min-h-screen">
+            <div class="bg-white dark:bg-slate-900 p-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between sticky top-0 z-20">
+                <div class="flex items-center gap-2">
+                    <button onclick="navigateTo('home')" class="p-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800">
+                        <i data-lucide="arrow-right" class="w-5 h-5"></i>
+                    </button>
+                    <h2 class="font-extrabold text-lg">المنتجات والمخزون</h2>
+                </div>
+                <button onclick="openProductModal(null)" class="px-4 py-2.5 rounded-2xl bg-brandGreen text-white font-bold text-sm flex items-center gap-1.5 shadow-sm active:scale-95">
+                    <i data-lucide="plus" class="w-4 h-4"></i>
+                    <span>منتج جديد</span>
+                </button>
+            </div>
+
+            <!-- Search Products -->
+            <div class="p-4 pb-2 flex gap-2">
+                <input type="text" id="products-search-input" placeholder="بحث باسم المنتج أو الباركود..." oninput="renderProductsList()"
+                    class="flex-1 px-4 py-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-sm font-bold outline-none focus:border-brandGreen">
+                <button onclick="openBarcodeScanner('products')" class="p-3 rounded-2xl bg-slate-900 dark:bg-slate-800 text-white">
+                    <i data-lucide="camera" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div id="products-cat-chips" class="px-4 pb-1 flex gap-2 overflow-x-auto"></div>
+            <!-- Products Grid/List -->
+            <div id="products-list-container" class="p-4 space-y-2.5 flex-1 overflow-y-auto"></div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- 6.5 POS PRODUCTS CATALOG FULL PAGE         -->
+        <!-- ========================================== -->
+        <div id="view-pos-products" class="hidden flex-1 flex flex-col min-h-screen">
+            <div class="bg-white dark:bg-slate-900 p-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between sticky top-0 z-20">
+                <div class="flex items-center gap-2">
+                    <button onclick="navigateTo('pos')" class="p-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800">
+                        <i data-lucide="arrow-right" class="w-5 h-5"></i>
+                    </button>
+                    <h2 class="font-extrabold text-lg">اختر منتجاً للبيع</h2>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span id="pos-catalog-total-badge" class="px-3 py-1 rounded-xl text-xs font-extrabold bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 num">المجموع: 0.00</span>
+                    <span id="pos-catalog-tier-badge" class="px-3 py-1 rounded-xl text-xs font-extrabold bg-green-100 dark:bg-green-950/60 text-brandGreen num">السعر 1</span>
+                </div>
+            </div>
+
+            <div class="p-4 pb-2">
+                <input type="text" id="pos-catalog-search" placeholder="ابحث بالاسم أو الباركود..." oninput="renderPosCatalogList()"
+                    class="w-full px-4 py-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-sm font-bold outline-none focus:border-brandGreen">
+            </div>
+
+            <div id="pos-catalog-chips" class="px-4 pb-1 flex gap-2 overflow-x-auto"></div>
+
+            <div id="pos-catalog-list" class="p-4 grid grid-cols-2 sm:grid-cols-3 gap-3 flex-1 overflow-y-auto content-start"></div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- 7. SETTINGS SECTION                        -->
+        <!-- ========================================== -->
+        <div id="view-settings" class="hidden flex-1 flex flex-col min-h-screen">
+            <div class="bg-white dark:bg-slate-900 p-4 border-b border-slate-200 dark:border-slate-800 flex items-center gap-2 sticky top-0 z-20">
+                <button onclick="navigateTo('home')" class="p-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800">
+                    <i data-lucide="arrow-right" class="w-5 h-5"></i>
+                </button>
+                <h2 class="font-extrabold text-lg">الإعدادات</h2>
+            </div>
+
+            <div class="p-4 space-y-5 flex-1 overflow-y-auto pb-10">
+                <!-- 0. Appearance / Theme Settings -->
+                <div class="bg-white dark:bg-slate-900 p-5 rounded-3xl border border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                    <div>
+                        <div class="flex items-center gap-2 text-slate-800 dark:text-white font-extrabold">
+                            <i data-lucide="sun-moon" class="w-5 h-5 text-brandGreen"></i>
+                            <h3>مظهر التطبيق</h3>
+                        </div>
+                        <span id="settings-theme-status" class="text-xs text-slate-500 mt-0.5 block">الوضع الفاتح مفعل</span>
+                    </div>
+                    <!-- From Uiverse.io by juanpabl0svn - https://uiverse.io/juanpabl0svn/mighty-fireant-46 -->
+                    <!-- MIT License, Copyright (c) alexruix (Alex Ruiz), juanpabl0svn (JuanPabloSanVillegas) -->
+                    <label for="settings-sky-switch" class="uiverse-sky-switch" title="تبديل المظهر">
+                        <input id="settings-sky-switch" type="checkbox" onchange="handleThemeSwitchChange(this.checked)" />
+                        <span class="uiverse-sky-slider"></span>
+                        <span class="uiverse-sky-decoration"></span>
+                    </label>
+                </div>
+
+                <!-- 1. Printer Settings -->
+                <div class="bg-white dark:bg-slate-900 p-5 rounded-3xl border border-slate-200 dark:border-slate-800 space-y-4">
+                    <div class="flex items-center gap-2 text-slate-800 dark:text-white font-extrabold">
+                        <i data-lucide="printer" class="w-5 h-5 text-brandGreen"></i>
+                        <h3>إعدادات الطابعة والفواتير</h3>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 mb-1">اسم المتجر في الفاتورة</label>
+                        <input type="text" id="set-store-name" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-bold outline-none">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 mb-1">مقاس ورق الطباعة الحرارية</label>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button type="button" onclick="selectPaperSize('58mm')" id="paper-58" class="py-2.5 rounded-xl font-bold text-sm border-2 border-brandGreen bg-green-50 dark:bg-green-950/30 text-brandGreen num">58mm</button>
+                            <button type="button" onclick="selectPaperSize('80mm')" id="paper-80" class="py-2.5 rounded-xl font-bold text-sm border-2 border-slate-200 dark:border-slate-700 num">80mm</button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 mb-1">عبارة تذييل الفاتورة</label>
+                        <input type="text" id="set-store-footer" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-bold outline-none">
+                    </div>
+
+                    <div id="printer-pick-wrap" class="hidden">
+                        <label class="block text-xs font-bold text-slate-500 mb-1">الطابعة الحرارية (بلوتوث)</label>
+                        <div class="flex gap-2">
+                            <span id="printer-name" class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-bold truncate">لم تُحدد</span>
+                            <button type="button" onclick="pickPrinter()" class="px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-slate-700 text-white font-bold text-sm">بحث</button>
+                        </div>
+                        <div id="printer-list" class="space-y-1.5 mt-2"></div>
+                    </div>
+
+                    <div class="flex gap-2">
+                        <button onclick="savePrinterSettings()" class="flex-1 py-2.5 rounded-xl bg-brandGreen text-white font-bold text-sm">حفظ الإعدادات</button>
+                        <button onclick="testPrintReceipt()" class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold text-sm">تجربة الطباعة</button>
+                    </div>
+                </div>
+
+                <!-- 2. Backup & Restore Settings -->
+                <div class="bg-white dark:bg-slate-900 p-5 rounded-3xl border border-slate-200 dark:border-slate-800 space-y-3">
+                    <div class="flex items-center gap-2 text-slate-800 dark:text-white font-extrabold">
+                        <i data-lucide="database" class="w-5 h-5 text-brandOrange"></i>
+                        <h3>النسخ الاحتياطي المحلي</h3>
+                    </div>
+                    <p class="text-xs text-slate-500 leading-relaxed">يتم حفظ جميع بياناتك تلقائياً على جهازك. يمكنك تصدير نسخة احتياطية شاملة (العملاء، المنتجات، الفواتير، المعاملات) أو استعادتها في أي وقت.</p>
+                    
+                    <div class="grid grid-cols-2 gap-2.5 pt-1">
+                        <button onclick="exportBackup()" class="py-3 px-3 rounded-2xl bg-slate-900 dark:bg-slate-700 text-white font-bold text-xs flex items-center justify-center gap-1.5">
+                            <i data-lucide="download" class="w-4 h-4"></i>
+                            <span>تصدير نسخة احتياطية</span>
+                        </button>
+                        <button onclick="document.getElementById('import-backup-input').click()" class="py-3 px-3 rounded-2xl bg-slate-100 dark:bg-slate-800 font-bold text-xs flex items-center justify-center gap-1.5">
+                            <i data-lucide="upload" class="w-4 h-4"></i>
+                            <span>استيراد نسخة</span>
+                        </button>
+                        <input type="file" id="import-backup-input" accept=".json,application/json" class="hidden" onchange="importBackup(event)">
+                    </div>
+                </div>
+
+                <!-- 3. Security Settings -->
+                <div class="bg-white dark:bg-slate-900 p-5 rounded-3xl border border-slate-200 dark:border-slate-800 space-y-4">
+                    <div class="flex items-center gap-2 text-slate-800 dark:text-white font-extrabold">
+                        <i data-lucide="shield-check" class="w-5 h-5 text-brandRed"></i>
+                        <h3>الأمان وكلمة السر</h3>
+                    </div>
+
+                    <div class="flex items-center justify-between py-1">
+                        <div>
+                            <span class="font-bold text-sm block">تفعيل الدخول بالبصمة</span>
+                            <span class="text-xs text-slate-400">تسجيل دخول سريع عبر مستشعر الهاتف</span>
+                        </div>
+                        <button id="toggle-biometric-btn" onclick="toggleBiometricSetting()" class="w-12 h-7 rounded-full bg-slate-300 dark:bg-slate-700 p-1 transition-colors relative">
+                            <div id="toggle-biometric-dot" class="w-5 h-5 rounded-full bg-white transition-transform"></div>
+                        </button>
+                    </div>
+
+                    <div class="pt-2 border-t border-slate-100 dark:border-slate-800">
+                        <label class="block text-xs font-bold text-slate-500 mb-1.5">تغيير كلمة السر (6 أرقام)</label>
+                        <div class="flex gap-2">
+                            <input type="password" id="new-pin-input" inputmode="numeric" maxlength="6" placeholder="كلمة السر الجديدة"
+                                oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 6)"
+                                class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-bold text-center tracking-widest outline-none num">
+                            <button onclick="changePassword()" class="px-4 py-2.5 rounded-xl bg-brandRed text-white font-bold text-sm">تحديث</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4. APK Guide / Install App Card -->
+                <div class="bg-green-50 dark:bg-green-950/30 p-5 rounded-3xl border border-green-200 dark:border-green-900/50 space-y-3">
+                    <div class="flex items-center gap-2 text-brandGreen font-extrabold">
+                        <i data-lucide="smartphone" class="w-5 h-5"></i>
+                        <h3>تثبيت التطبيق على الجهاز (PWA / APK)</h3>
+                    </div>
+                    <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                        يمكنك تثبيت تطبيق <b>KAMiO</b> مباشرة على هاتفك أو سطح المكتب ليعمل كأيقونة مستقلة وبدون إنترنت، أو الاطلاع على خطوات تحويله إلى ملف <b>APK</b>.
+                    </p>
+                    <button type="button" id="btn-install-pwa" onclick="triggerInstallPWA()" class="hidden w-full py-3.5 rounded-2xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 font-extrabold text-xs flex items-center justify-center gap-2 shadow-md active:scale-95 transition-all">
+                        <i data-lucide="download" class="w-4 h-4"></i>
+                        <span>تثبيت تطبيق KAMiO الآن</span>
+                    </button>
+                    <button type="button" onclick="openModal('modal-apk-guide')" class="w-full py-3 rounded-2xl bg-brandGreen text-white font-bold text-xs flex items-center justify-center gap-2">
+                        <i data-lucide="download-cloud" class="w-4 h-4"></i>
+                        <span>خطوات التثبيت والحصول على ملف APK</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- MODALS OVERLAYS                            -->
+    <!-- ========================================== -->
+
+    <!-- MODAL 1: CHECKOUT & CONFIRM SALE -->
+    <div id="modal-checkout" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl border border-slate-200 dark:border-slate-800 max-h-[92vh] overflow-y-auto">
+            
+            <!-- Step 1: Payment & Confirmation -->
+            <div id="checkout-step-1" class="space-y-4">
+                <!-- Big Clear Toggle: خالص / غير خالص -->
+                <div class="grid grid-cols-2 gap-2.5 p-1.5 bg-slate-100 dark:bg-slate-800 rounded-2xl">
+                    <button type="button" id="btn-status-paid" onclick="setCheckoutStatus(true)"
+                        class="py-3.5 rounded-xl font-extrabold text-lg bg-brandGreen text-white shadow-md transition-all">
+                        خالص
+                    </button>
+                    <button type="button" id="btn-status-unpaid" onclick="setCheckoutStatus(false)"
+                        class="py-3.5 rounded-xl font-extrabold text-lg text-slate-500 dark:text-slate-400 transition-all">
+                        غير خالص
+                    </button>
+                </div>
+
+                <!-- Invoice Numbers Breakdown -->
+                <div class="bg-slate-50 dark:bg-slate-800/60 p-4 rounded-2xl space-y-2.5 border border-slate-200/70 dark:border-slate-700/70">
+                    <div class="flex justify-between items-center">
+                        <span class="text-sm font-bold text-slate-500">إجمالي الفاتورة:</span>
+                        <span id="chk-subtotal" class="text-lg font-extrabold num">0.00</span>
+                    </div>
+
+                    <div class="flex justify-between items-center gap-4">
+                        <span class="text-sm font-bold text-slate-500">الخصم:</span>
+                        <input type="number" step="0.01" id="chk-discount" value="0" oninput="recalculateCheckout()"
+                            class="w-32 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-left font-extrabold text-brandOrange outline-none num">
+                    </div>
+
+                    <div class="flex justify-between items-center gap-4">
+                        <span class="text-sm font-bold text-slate-500">المبلغ المدفوع:</span>
+                        <input type="number" step="0.01" id="chk-paid" value="0" oninput="recalculateCheckout(true)"
+                            class="w-32 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border-2 border-brandGreen text-left font-extrabold text-brandGreen outline-none num">
+                    </div>
+
+                    <div class="pt-2 border-t border-slate-200 dark:border-slate-700 flex justify-between items-center">
+                        <span class="text-sm font-bold text-slate-500">الحساب القديم:</span>
+                        <span id="chk-old-debt" class="text-base font-extrabold text-slate-700 dark:text-slate-300 num">0.00</span>
+                    </div>
+
+                    <div class="flex justify-between items-center">
+                        <span class="text-sm font-extrabold text-slate-800 dark:text-white">الحساب الجديد:</span>
+                        <span id="chk-new-debt" class="text-xl font-extrabold text-brandRed num">0.00</span>
+                    </div>
+                </div>
+
+                <!-- Customer Name Input + Blue (+) Quick Add Button -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 mb-1">اسم الزبون</label>
+                    <div class="flex items-center gap-2">
+                        <input type="text" id="chk-customer-name" placeholder="زبون نقدي عام (أو اكتب الاسم)"
+                            class="flex-1 px-3.5 py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 text-sm font-bold outline-none focus:ring-2 focus:ring-brandGreen">
+                        <button type="button" onclick="openQuickAddCustomerModal()" class="w-12 h-12 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white flex items-center justify-center shadow-md active:scale-95" title="إضافة عميل جديد">
+                            <i data-lucide="plus" class="w-6 h-6 stroke-[2.5]"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="space-y-2 pt-2">
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <button type="button" onclick="finalizeSale(true)" class="py-3.5 rounded-2xl bg-slate-900 dark:bg-slate-700 text-white font-extrabold text-base flex items-center justify-center gap-1.5 active:scale-95">
+                            <i data-lucide="printer" class="w-5 h-5"></i>
+                            <span>تأكيد وطباعة</span>
+                        </button>
+                        <button type="button" onclick="finalizeSale(false)" class="py-3.5 rounded-2xl bg-brandGreen text-white font-extrabold text-base flex items-center justify-center gap-1.5 shadow-lg shadow-green-600/20 active:scale-95">
+                            <i data-lucide="check" class="w-5 h-5"></i>
+                            <span>تأكيد البيع</span>
+                        </button>
+                    </div>
+                    <button type="button" onclick="closeModal('modal-checkout')" class="w-full py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-bold text-sm">
+                        إلغاء (العودة للفاتورة)
+                    </button>
+                </div>
+            </div>
+
+            <!-- Step 2: Post-Confirmation WhatsApp Share -->
+            <div id="checkout-step-2" class="hidden text-center space-y-5 py-4">
+                <div class="w-16 h-16 rounded-full bg-green-100 text-brandGreen flex items-center justify-center mx-auto">
+                    <i data-lucide="check-circle-2" class="w-10 h-10"></i>
+                </div>
+                <div>
+                    <h3 class="text-xl font-extrabold">تم حفظ الفاتورة بنجاح!</h3>
+                    <p class="text-xs text-slate-500 mt-1">هل ترغب في إرسال تفاصيل الفاتورة للعميل عبر واتساب؟</p>
+                </div>
+
+                <div class="space-y-2.5 pt-2">
+                    <button onclick="shareCurrentInvoiceWhatsApp()" class="w-full py-4 rounded-2xl bg-brandGreen text-white font-extrabold text-base flex items-center justify-center gap-2 shadow-lg">
+                        <i data-lucide="share-2" class="w-5 h-5"></i>
+                        <span>مشاركة على واتساب</span>
+                    </button>
+                    <button onclick="finishCheckoutFlow()" class="w-full py-3.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-bold text-sm">
+                        إلغاء / تخطي
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 2: QUICK ADD CUSTOMER FROM CHECKOUT -->
+    <div id="modal-quick-customer" class="hidden fixed inset-0 z-[60] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 w-full max-w-sm rounded-3xl p-5 space-y-4 shadow-2xl">
+            <h3 class="font-extrabold text-lg">إضافة عميل سريع</h3>
+            <input type="text" id="quick-cust-name" placeholder="اسم العميل *" class="w-full px-4 py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 font-bold text-sm outline-none">
+            <input type="tel" id="quick-cust-phone" inputmode="numeric" placeholder="رقم الهاتف" class="w-full px-4 py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 font-bold text-sm outline-none num">
+            <div class="flex gap-2">
+                <button onclick="saveQuickCustomer()" class="flex-1 py-3 rounded-2xl bg-brandGreen text-white font-bold text-sm">حفظ واختيار</button>
+                <button onclick="closeModal('modal-quick-customer')" class="px-4 py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 font-bold text-sm">إلغاء</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 3: BARCODE CAMERA SCANNER -->
+    <div id="modal-scanner" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-3xl p-5 space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="font-extrabold text-lg flex items-center gap-2">
+                    <i data-lucide="scan-line" class="w-5 h-5 text-brandGreen"></i>
+                    <span>قارئ الباركود</span>
+                </h3>
+                <button onclick="closeBarcodeScanner()" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Live Camera Viewport -->
+            <div id="qr-reader" class="w-full rounded-2xl overflow-hidden bg-black min-h-[220px]"></div>
+
+            <!-- Manual / Simulation Input Fallback -->
+            <div class="pt-2 border-t border-slate-100 dark:border-slate-800">
+                <label class="block text-xs font-bold text-slate-500 mb-1.5">أو أدخل رقم الباركود يدوياً للتجربة:</label>
+                <div class="flex gap-2">
+                    <input type="text" id="manual-barcode-input" placeholder="مثال: 1001" class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold text-sm outline-none num">
+                    <button onclick="submitManualBarcode()" class="px-4 py-2.5 rounded-xl bg-brandGreen text-white font-bold text-sm">إدخال</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 4: PRODUCT DETAILS / ADD / EDIT -->
+    <div id="modal-product" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-3xl p-5 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+            <!-- Top Barcode Display -->
+            <div class="bg-slate-100 dark:bg-slate-800 p-3 rounded-2xl flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="barcode" class="w-5 h-5 text-slate-500"></i>
+                    <span class="text-xs font-bold text-slate-500">الباركود:</span>
+                </div>
+                <input type="text" id="prod-barcode" inputmode="numeric" placeholder="يُولَّد تلقائياً" class="bg-transparent text-left font-extrabold text-sm outline-none w-36 num">
+            </div>
+
+            <input type="hidden" id="prod-id">
+
+            <div>
+                <label class="block text-xs font-bold text-slate-500 mb-1">اسم المنتج *</label>
+                <input type="text" id="prod-name" required placeholder="أدخل اسم المنتج" class="w-full px-4 py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 font-bold text-sm outline-none focus:ring-2 focus:ring-brandGreen">
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-slate-500 mb-1">التصنيف</label>
+                <input type="text" id="prod-category" list="prod-category-list" placeholder="مثال: مواد غذائية" class="w-full px-4 py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 font-bold text-sm outline-none focus:ring-2 focus:ring-brandGreen">
+                <datalist id="prod-category-list"></datalist>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 mb-1">سعر الشراء</label>
+                    <input type="number" step="0.01" id="prod-buy-price" value="0" class="w-full px-4 py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 font-bold text-sm outline-none num">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 mb-1">الكمية المتوفرة</label>
+                    <input type="number" id="prod-qty" value="0" class="w-full px-4 py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 font-bold text-sm outline-none num">
+                </div>
+            </div>
+
+            <!-- 3 Selling Prices -->
+            <div class="grid grid-cols-3 gap-2">
+                <div>
+                    <label class="block text-xs font-bold text-brandGreen mb-1">سعر البيع 1 *</label>
+                    <input type="number" step="0.01" id="prod-price-1" value="0" class="w-full px-3 py-2.5 rounded-xl bg-green-50 dark:bg-green-950/30 border border-green-200 dark:border-green-900 font-extrabold text-sm outline-none num">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 mb-1">سعر البيع 2</label>
+                    <input type="number" step="0.01" id="prod-price-2" value="0" class="w-full px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold text-sm outline-none num">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 mb-1">سعر البيع 3</label>
+                    <input type="number" step="0.01" id="prod-price-3" value="0" class="w-full px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold text-sm outline-none num">
+                </div>
+            </div>
+
+            <div class="flex gap-2 pt-2">
+                <button onclick="saveProduct()" class="flex-1 py-3.5 rounded-2xl bg-brandGreen text-white font-extrabold text-sm">حفظ المنتج</button>
+                <button id="btn-delete-prod" onclick="deleteProduct()" class="hidden px-4 py-3.5 rounded-2xl bg-red-50 dark:bg-red-950/40 text-brandRed font-bold text-sm">حذف</button>
+                <button onclick="closeModal('modal-product')" class="px-4 py-3.5 rounded-2xl bg-slate-100 dark:bg-slate-800 font-bold text-sm">إغلاق</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 5: CUSTOMER DEBT / PAYMENT ACTION -->
+    <div id="modal-debt-action" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 w-full max-w-sm rounded-3xl p-5 space-y-4 shadow-2xl">
+            <h3 id="debt-modal-title" class="font-extrabold text-lg">تسجيل معاملة</h3>
+            <input type="hidden" id="debt-modal-type">
+            <div>
+                <label class="block text-xs font-bold text-slate-500 mb-1">المبلغ *</label>
+                <input type="number" step="0.01" id="debt-modal-amount" placeholder="0.00" class="w-full px-4 py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 font-extrabold text-xl text-center outline-none num">
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-slate-500 mb-1">ملاحظة / البيان</label>
+                <input type="text" id="debt-modal-note" placeholder="مثال: دفعة نقدية" class="w-full px-4 py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 font-bold text-sm outline-none">
+            </div>
+            <div class="flex gap-2">
+                <button onclick="submitDebtAction()" id="debt-modal-submit" class="flex-1 py-3.5 rounded-2xl bg-brandGreen text-white font-extrabold text-sm">تأكيد</button>
+                <button onclick="closeModal('modal-debt-action')" class="px-4 py-3.5 rounded-2xl bg-slate-100 dark:bg-slate-800 font-bold text-sm">إلغاء</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 6: TRANSACTION / INVOICE DETAILS VIEWER -->
+    <div id="modal-tx-details" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-3xl p-5 space-y-4 shadow-2xl">
+            <div class="flex justify-between items-center border-b border-slate-100 dark:border-slate-800 pb-3">
+                <h3 id="tx-modal-title" class="font-extrabold text-lg">تفاصيل المعاملة</h3>
+                <button onclick="closeModal('modal-tx-details')" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            
+            <div id="tx-modal-content" class="space-y-2 text-sm"></div>
+
+            <div class="grid grid-cols-2 gap-2 pt-2">
+                <button id="tx-btn-open-doc" class="col-span-2 py-3 rounded-2xl bg-slate-900 dark:bg-slate-700 text-white font-bold text-sm flex items-center justify-center gap-2">
+                    <i data-lucide="file-text" class="w-4 h-4"></i>
+                    <span id="tx-btn-open-doc-text">فتح الفاتورة</span>
+                </button>
+                <button id="tx-btn-whatsapp" class="py-3 rounded-2xl bg-brandGreen text-white font-bold text-sm flex items-center justify-center gap-1.5">
+                    <i data-lucide="send" class="w-4 h-4"></i>
+                    <span>إرسال</span>
+                </button>
+                <button id="tx-btn-print" class="py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 font-bold text-sm flex items-center justify-center gap-1.5">
+                    <i data-lucide="printer" class="w-4 h-4"></i>
+                    <span>طباعة</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 7: SELECT INVOICE TO EDIT OR DELETE (FROM POS 3-LINES MENU) -->
+    <div id="modal-invoice-selector" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-3xl p-5 space-y-4 max-h-[80vh] flex flex-col">
+            <div class="flex justify-between items-center">
+                <h3 id="inv-selector-title" class="font-extrabold text-lg">اختر الفاتورة</h3>
+                <button onclick="closeModal('modal-invoice-selector')" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <div id="inv-selector-list" class="space-y-2 overflow-y-auto flex-1"></div>
+        </div>
+    </div>
+
+    <!-- MODAL 8: PURCHASE / ORDER INVOICE CREATOR -->
+    <div id="modal-purchase-order" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-3xl p-5 space-y-4 max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center">
+                <h3 id="po-modal-title" class="font-extrabold text-lg">فاتورة مشتريات من مورد</h3>
+                <button onclick="closeModal('modal-purchase-order')" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <input type="hidden" id="po-type">
+            <div>
+                <label class="block text-xs font-bold text-slate-500 mb-1">اسم المورد / الجهة</label>
+                <input type="text" id="po-party-name" list="po-party-list" placeholder="مثال: شركة التوزيع" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-bold outline-none">
+            </div>
+
+            <!-- Add Item to Purchase/Order -->
+            <div class="bg-slate-50 dark:bg-slate-800/60 p-3 rounded-2xl space-y-2 border border-slate-200 dark:border-slate-700">
+                <span class="text-xs font-bold text-slate-500 block">إضافة صنف للفاتورة (سيُحدّث المخزون تلقائياً عند الشراء)</span>
+                <input type="text" id="po-item-name" placeholder="اسم المنتج" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 text-sm font-bold outline-none">
+                <div class="grid grid-cols-3 gap-2">
+                    <input type="text" id="po-item-barcode" placeholder="باركود" class="px-2.5 py-2 rounded-xl bg-white dark:bg-slate-900 text-xs font-bold outline-none num">
+                    <input type="number" id="po-item-qty" placeholder="الكمية" class="px-2.5 py-2 rounded-xl bg-white dark:bg-slate-900 text-xs font-bold outline-none num">
+                    <input type="number" step="0.01" id="po-item-cost" placeholder="السعر" class="px-2.5 py-2 rounded-xl bg-white dark:bg-slate-900 text-xs font-bold outline-none num">
+                </div>
+                <button type="button" onclick="addPoItem()" class="w-full py-2 rounded-xl bg-slate-900 dark:bg-slate-700 text-white font-bold text-xs">+ إضافة للقائمة</button>
+            </div>
+
+            <div id="po-items-list" class="space-y-1.5 max-h-40 overflow-y-auto"></div>
+
+            <div class="flex justify-between items-center pt-2 border-t border-slate-100 dark:border-slate-800">
+                <span class="font-bold text-sm">الإجمالي:</span>
+                <span id="po-total" class="font-extrabold text-lg text-brandGreen num">0.00</span>
+            </div>
+
+            <datalist id="po-party-list"></datalist>
+            <div id="po-paid-wrap" class="flex justify-between items-center gap-3">
+                <span class="font-bold text-sm">المدفوع للمورد:</span>
+                <input type="number" step="0.01" id="po-paid" placeholder="الكل" class="w-32 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-left font-extrabold outline-none num">
+            </div>
+
+            <button onclick="savePurchaseOrOrderInvoice()" class="w-full py-3.5 rounded-2xl bg-brandGreen text-white font-extrabold text-sm">حفظ الفاتورة</button>
+        </div>
+    </div>
+
+    <!-- MODAL 9: APK GUIDE MODAL -->
+    <div id="modal-apk-guide" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-3xl p-6 space-y-4">
+            <h3 class="font-extrabold text-lg text-brandGreen flex items-center gap-2">
+                <i data-lucide="smartphone" class="w-6 h-6"></i>
+                <span>تثبيت التطبيق أو تصديره كـ APK</span>
+            </h3>
+            <div class="space-y-3 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                <div class="p-3 rounded-2xl bg-slate-100 dark:bg-slate-800">
+                    <strong class="block text-slate-900 dark:text-white mb-1">الطريقة 1: التثبيت المباشر على الهاتف (الأسرع)</strong>
+                    افتح هذا الملف في متصفح Chrome على هاتفك، ثم اضغط على القائمة (⋮) واختر <b>"إضافة إلى الشاشة الرئيسية" (Install App)</b> ليظهر كأيقونة تطبيق مستقل تماماً ويعمل بدون إنترنت.
+                </div>
+                <div class="p-3 rounded-2xl bg-slate-100 dark:bg-slate-800">
+                    <strong class="block text-slate-900 dark:text-white mb-1">الطريقة 2: إنشاء ملف APK حقيقي</strong>
+                    يمكنك رفع ملف <code class="bg-slate-200 dark:bg-slate-700 px-1 rounded">index.html</code> هذا إلى منصة <b>WebIntoApp.com</b> أو <b>AppsGeyser</b> أو تغليفه عبر <b>Capacitor</b> للحصول على ملف <code class="bg-slate-200 dark:bg-slate-700 px-1 rounded">app-release.apk</code> جاهز للتوزيع.
+                </div>
+            </div>
+            <button onclick="closeModal('modal-apk-guide')" class="w-full py-3 rounded-2xl bg-brandGreen text-white font-bold text-sm">فهمت ذلك</button>
+        </div>
+    </div>
+
+    <!-- MODAL 10: POS PRODUCT INFO POPUP -->
+    <div id="modal-pos-product-info" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-3xl p-5 shadow-2xl space-y-4 border border-slate-200 dark:border-slate-800">
+            <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+                <h3 class="font-extrabold text-lg flex items-center gap-2">
+                    <i data-lucide="info" class="w-5 h-5 text-brandGreen"></i>
+                    <span>معلومات المنتج</span>
+                </h3>
+                <button onclick="closeModal('modal-pos-product-info')" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <div id="pos-prod-info-content" class="space-y-3 text-sm"></div>
+
+            <button onclick="closeModal('modal-pos-product-info')" class="w-full py-3 rounded-2xl bg-slate-900 dark:bg-slate-700 text-white font-bold text-sm">إغلاق</button>
+        </div>
+    </div>
+
+    <!-- MODAL 11: INVOICE DETAILS -->
+    <div id="modal-invoice-detail" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-3xl p-5 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center border-b border-slate-100 dark:border-slate-800 pb-3">
+                <h3 id="invd-title" class="font-extrabold text-lg">تفاصيل الفاتورة</h3>
+                <button onclick="closeModal('modal-invoice-detail')" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            <div id="invd-content" class="space-y-2 text-sm"></div>
+            <div class="grid grid-cols-2 gap-2 pt-1">
+                <button id="invd-print" class="py-3 rounded-2xl bg-slate-900 dark:bg-slate-700 text-white font-bold text-sm flex items-center justify-center gap-1.5"><i data-lucide="printer" class="w-4 h-4"></i><span>طباعة</span></button>
+                <button id="invd-share" class="py-3 rounded-2xl bg-brandGreen text-white font-bold text-sm flex items-center justify-center gap-1.5"><i data-lucide="send" class="w-4 h-4"></i><span>واتساب</span></button>
+                <button id="invd-edit" class="py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 font-bold text-sm">تعديل</button>
+                <button id="invd-delete" class="py-3 rounded-2xl bg-red-50 dark:bg-red-950/40 text-brandRed font-bold text-sm">حذف</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 12: CONFIRM -->
+    <div id="modal-confirm" class="hidden fixed inset-0 z-[70] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 w-full max-w-sm rounded-3xl p-5 space-y-4 shadow-2xl">
+            <h3 id="confirm-title" class="font-extrabold text-lg">تأكيد</h3>
+            <p id="confirm-text" class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed"></p>
+            <div class="flex gap-2">
+                <button id="confirm-ok" class="flex-1 py-3 rounded-2xl bg-brandRed text-white font-bold text-sm">تأكيد</button>
+                <button onclick="closeModal('modal-confirm')" class="px-5 py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 font-bold text-sm">إلغاء</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast-host" class="fixed top-4 inset-x-0 z-[100] flex flex-col items-center gap-2 pointer-events-none px-4"></div>
+
+    <script src="native.js"></script>
+    <script src="vendor/lucide.min.js"></script>
+    <script src="vendor/html5-qrcode.min.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
