@@ -1,18 +1,15 @@
 import * as React from 'react'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { ClipboardList, FileText, ListFilter, Plus, Search, ShoppingCart, Trash2, Truck, X } from 'lucide-react'
-import { toast } from 'sonner'
+import { ClipboardList, FileText, ListFilter, Plus, Search, ShoppingCart, Truck } from 'lucide-react'
 
 import { InvoiceDetailDialog, invoiceStatus } from '@/components/app/InvoiceDetailDialog'
 import { EmptyState, Pill, Screen, ScreenHeader } from '@/components/app/Screen'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { formatDateTime, formatMoney, invoiceRemaining, invoiceTotal, invoiceTypeLabel } from '@/lib/format'
 import { useStore } from '@/lib/store'
-import type { Invoice, InvoiceItem } from '@/lib/types'
+import type { Invoice } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
 export const Route = createFileRoute('/invoices')({
@@ -50,7 +47,6 @@ function InvoicesScreen() {
   const [filter, setFilter] = React.useState<FilterId>('all')
   const [q, setQ] = React.useState('')
   const [fabOpen, setFabOpen] = React.useState(false)
-  const [newType, setNewType] = React.useState<'purchase' | 'order' | null>(null)
   const [open, setOpen] = React.useState<Invoice | null>(null)
 
   const partyName = (inv: Invoice) => customers.find((c) => c.id === inv.customerId)?.name ?? inv.partyName ?? 'زبون عابر'
@@ -135,8 +131,8 @@ function InvoicesScreen() {
           {fabOpen &&
             (
               [
-                { label: 'فاتورة طلب', icon: ClipboardList, act: () => setNewType('order') },
-                { label: 'فاتورة مشتريات', icon: Truck, act: () => setNewType('purchase') },
+                { label: 'فاتورة طلب', icon: ClipboardList, act: () => navigate({ to: '/invoices/new', search: { type: 'order' } }) },
+                { label: 'فاتورة مشتريات', icon: Truck, act: () => navigate({ to: '/invoices/new', search: { type: 'purchase' } }) },
                 { label: 'فاتورة مبيعات', icon: ShoppingCart, act: () => navigate({ to: '/sale' }) },
               ] as const
             ).map((o, i, arr) => (
@@ -165,151 +161,6 @@ function InvoicesScreen() {
       {fabOpen && <div className="fixed inset-0 z-20 bg-background/60 backdrop-blur-[1px]" onClick={() => setFabOpen(false)} aria-hidden />}
 
       <InvoiceDetailDialog invoice={open} onOpenChange={(o) => !o && setOpen(null)} />
-      <NewInvoiceSheet type={newType} onClose={() => setNewType(null)} />
     </Screen>
-  )
-}
-
-/** Quick form for purchase (from a supplier) and order invoices */
-function NewInvoiceSheet({ type, onClose }: { type: 'purchase' | 'order' | null; onClose: () => void }) {
-  const { products, customers, saveInvoice } = useStore()
-  const [party, setParty] = React.useState('')
-  const [customerId, setCustomerId] = React.useState<string>('')
-  const [items, setItems] = React.useState<InvoiceItem[]>([])
-  const [q, setQ] = React.useState('')
-  const [paid, setPaid] = React.useState('')
-
-  React.useEffect(() => {
-    setParty('')
-    setCustomerId('')
-    setItems([])
-    setQ('')
-    setPaid('')
-  }, [type])
-
-  const results = q.trim() ? products.filter((p) => p.name.includes(q.trim()) || p.barcode.includes(q.trim())).slice(0, 5) : []
-  const total = items.reduce((s, it) => s + it.quantity * it.price, 0)
-  const canSave = items.length > 0 && (type === 'purchase' ? party.trim() : customerId)
-
-  return (
-    <Sheet open={type !== null} onOpenChange={(o) => !o && onClose()}>
-      <SheetContent side="bottom" className="mx-auto max-h-[92dvh] max-w-md overflow-y-auto rounded-t-3xl">
-        <SheetHeader>
-          <SheetTitle className="text-xl">{type === 'purchase' ? 'فاتورة مشتريات جديدة' : 'فاتورة طلب جديدة'}</SheetTitle>
-          <SheetDescription>{type === 'purchase' ? 'المنتجات المشتراة تُضاف إلى المخزون' : 'طلب عميل يُجهَّز لاحقاً'}</SheetDescription>
-        </SheetHeader>
-        <div className="flex flex-col gap-4 px-4 pb-6">
-          {type === 'purchase' ? (
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="supplier">المورد</Label>
-              <Input id="supplier" value={party} onChange={(e) => setParty(e.target.value)} placeholder="اسم المورد" className="h-12 text-base" />
-            </div>
-          ) : (
-            <div className="flex flex-col gap-2">
-              <Label>العميل</Label>
-              <div className="flex flex-wrap gap-2">
-                {customers.map((c) => (
-                  <button
-                    key={c.id}
-                    onClick={() => setCustomerId(c.id)}
-                    className={cn('h-10 rounded-full border-2 px-3 text-sm font-semibold', customerId === c.id ? 'border-foreground bg-primary text-primary-foreground' : 'text-muted-foreground')}
-                  >
-                    {c.name}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
-          <div className="relative">
-            <Search className="pointer-events-none absolute start-3 top-1/2 size-5 -translate-y-1/2 text-muted-foreground" />
-            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="إضافة منتج" className="h-12 ps-10 text-base" aria-label="بحث عن منتج" />
-            {results.length > 0 && (
-              <ul className="absolute inset-x-0 top-13 z-10 rounded-xl border bg-popover p-1 shadow-lg">
-                {results.map((p) => (
-                  <li key={p.id}>
-                    <button
-                      className="flex w-full justify-between rounded-lg px-3 py-2 text-start hover:bg-accent"
-                      onClick={() => {
-                        setItems((l) =>
-                          l.some((x) => x.productId === p.id)
-                            ? l.map((x) => (x.productId === p.id ? { ...x, quantity: x.quantity + 1 } : x))
-                            : [...l, { productId: p.id, name: p.name, quantity: 1, price: type === 'purchase' ? p.buyPrice : p.prices[0] }],
-                        )
-                        setQ('')
-                      }}
-                    >
-                      <span className="font-semibold">{p.name}</span>
-                      <span className="num text-sm">{formatMoney(type === 'purchase' ? p.buyPrice : p.prices[0])}</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-
-          {items.length > 0 && (
-            <ul className="divide-y rounded-xl border">
-              {items.map((it) => (
-                <li key={it.productId} className="flex items-center gap-2 px-3 py-2">
-                  <span className="flex-1 text-sm font-semibold">{it.name}</span>
-                  <Input
-                    aria-label="الكمية"
-                    inputMode="decimal"
-                    value={it.quantity}
-                    onChange={(e) => setItems((l) => l.map((x) => (x.productId === it.productId ? { ...x, quantity: Number(e.target.value) || 0 } : x)))}
-                    className="num h-9 w-16 text-center"
-                  />
-                  <span className="text-muted-foreground">
-                    <X className="size-3.5" />
-                  </span>
-                  <Input
-                    aria-label="السعر"
-                    inputMode="decimal"
-                    value={it.price}
-                    onChange={(e) => setItems((l) => l.map((x) => (x.productId === it.productId ? { ...x, price: Number(e.target.value) || 0 } : x)))}
-                    className="num h-9 w-20 text-center"
-                  />
-                  <button aria-label={`حذف ${it.name}`} className="p-1 text-danger" onClick={() => setItems((l) => l.filter((x) => x.productId !== it.productId))}>
-                    <Trash2 className="size-4" />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-
-          <div className="flex items-center justify-between rounded-xl bg-muted px-4 py-3">
-            <span className="text-muted-foreground">الإجمالي</span>
-            <span className="num text-xl font-extrabold">{formatMoney(total)}</span>
-          </div>
-          {type === 'purchase' && (
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="paid">المبلغ المدفوع للمورد</Label>
-              <Input id="paid" inputMode="decimal" value={paid} onChange={(e) => setPaid(e.target.value)} placeholder="0" className="num h-12 text-base" />
-            </div>
-          )}
-          <Button
-            disabled={!canSave}
-            className="h-14 text-lg font-bold"
-            onClick={() => {
-              if (!type) return
-              const inv = saveInvoice({
-                type,
-                customerId: type === 'order' ? customerId : undefined,
-                partyName: type === 'purchase' ? party.trim() : undefined,
-                items,
-                discount: 0,
-                paid: type === 'purchase' ? Math.min(total, Number(paid) || 0) : 0,
-                priceLevel: 1,
-              })
-              toast.success(`تم حفظ ${invoiceTypeLabel[type]} رقم ${inv.number}`)
-              onClose()
-            }}
-          >
-            حفظ الفاتورة
-          </Button>
-        </div>
-      </SheetContent>
-    </Sheet>
   )
 }
