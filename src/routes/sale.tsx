@@ -497,7 +497,7 @@ function ProductPicker({
         // Closes only with the X button: not by tapping outside or pressing Escape.
         onInteractOutside={(e) => e.preventDefault()}
         onEscapeKeyDown={(e) => e.preventDefault()}
-        className="top-0 left-0 flex h-dvh max-w-none translate-x-0 translate-y-0 flex-col gap-0 rounded-none border-0 p-0 sm:max-w-none"
+        className="top-0 left-0 flex h-dvh max-w-none translate-x-0 translate-y-0 flex-col gap-0 rounded-none border-0 p-0 pt-[var(--app-top)] sm:max-w-none"
       >
         <div className="mx-auto flex h-full w-full max-w-md flex-col">
           <div className="flex items-center gap-2 border-b px-3 py-3">

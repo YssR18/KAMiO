@@ -1,4 +1,5 @@
-import { Printer, Share2 } from 'lucide-react'
+import { useNavigate } from '@tanstack/react-router'
+import { Pencil, Printer, Share2 } from 'lucide-react'
 
 import { Pill } from '@/components/app/Screen'
 import { Button } from '@/components/ui/button'
@@ -23,7 +24,8 @@ export function invoiceStatus(inv: Invoice) {
 }
 
 export function InvoiceDetailDialog({ invoice, onOpenChange }: { invoice: Invoice | null; onOpenChange: (open: boolean) => void }) {
-  const { customers, settings, customerBalance } = useStore()
+  const { customers, settings, customerBalance, setEditingInvoice } = useStore()
+  const navigate = useNavigate()
   const customer = invoice?.customerId ? customers.find((c) => c.id === invoice.customerId) : undefined
 
   return (
@@ -44,14 +46,12 @@ export function InvoiceDetailDialog({ invoice, onOpenChange }: { invoice: Invoic
             </div>
             <ul className="divide-y rounded-xl border">
               {invoice.items.map((it) => (
-                <li key={it.productId} className="flex items-center justify-between gap-2 px-3 py-2">
-                  <span>
-                    <span className="block font-semibold">{it.name}</span>
-                    <span className="num block text-sm text-muted-foreground">
-                      {it.quantity} × {formatMoney(it.price)}
-                    </span>
+                <li key={it.productId} className="grid grid-cols-[1fr_auto_auto] items-center gap-3 px-3 py-2.5">
+                  <span className="truncate font-semibold">{it.name}</span>
+                  <span className="num text-center text-sm text-muted-foreground">
+                    {it.quantity} × {formatMoney(it.price)}
                   </span>
-                  <span className="num font-bold">{formatMoney(it.quantity * it.price)}</span>
+                  <span className="num min-w-16 text-end font-bold">{formatMoney(it.quantity * it.price)}</span>
                 </li>
               ))}
             </ul>
@@ -75,6 +75,19 @@ export function InvoiceDetailDialog({ invoice, onOpenChange }: { invoice: Invoic
                 </>
               )}
             </dl>
+            {invoice.type === 'sale' && (
+              <Button
+                variant="secondary"
+                className="h-12 w-full text-base"
+                onClick={() => {
+                  setEditingInvoice(invoice.id)
+                  onOpenChange(false)
+                  void navigate({ to: '/sale' })
+                }}
+              >
+                <Pencil className="size-5" /> تعديل في شاشة البيع
+              </Button>
+            )}
             <div className="grid grid-cols-2 gap-2">
               <Button
                 className="h-12 bg-success text-base text-white hover:bg-success/90"

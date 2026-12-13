@@ -6,6 +6,8 @@ import { Capacitor } from '@capacitor/core'
 
 export const isNative = () => typeof window !== 'undefined' && Capacitor.isNativePlatform()
 
+if (typeof window !== 'undefined' && Capacitor.isNativePlatform()) document.documentElement.classList.add('is-native')
+
 export const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
 
 /** Opens a link with the system (WhatsApp links go straight to the WhatsApp app). */

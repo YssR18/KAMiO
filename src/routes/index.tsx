@@ -69,7 +69,7 @@ function LoginScreen() {
         type="button"
         onClick={toggleDark}
         aria-label={settings.dark ? 'الوضع الفاتح' : 'الوضع الداكن'}
-        className="absolute end-4 top-4 flex size-11 items-center justify-center rounded-xl border bg-background hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+        className="absolute end-4 top-[calc(var(--app-top)+1rem)] flex size-11 items-center justify-center rounded-xl border bg-background hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
       >
         {settings.dark ? <Sun className="size-5" /> : <Moon className="size-5" />}
       </button>

@@ -480,3 +480,7 @@ code {
 :root.dark {
   color-scheme: dark;
 }
+
+/* Space for the Android status bar (notch / clock). Zero in a normal browser. */
+:root { --app-top: 0px; }
+html.is-native { --app-top: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px), 30px); }

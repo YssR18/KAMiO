@@ -8,7 +8,9 @@ import { cn } from '@/lib/utils'
 export function Screen({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
     <div className="min-h-dvh bg-muted/40">
-      <div className={cn('relative mx-auto flex min-h-dvh w-full max-w-md flex-col bg-background sm:border-x', className)}>
+      {/* covers the status-bar area so scrolled content never shows under the clock/battery */}
+      <div aria-hidden className="fixed inset-x-0 top-0 z-30 bg-background" style={{ height: 'var(--app-top)' }} />
+      <div style={{ paddingTop: 'var(--app-top)' }} className={cn('relative mx-auto flex min-h-dvh w-full max-w-md flex-col bg-background sm:border-x', className)}>
         {children}
       </div>
     </div>
@@ -25,7 +27,7 @@ export function ScreenHeader({
   actions?: React.ReactNode
 }) {
   return (
-    <header className="sticky top-0 z-20 flex h-16 items-center gap-2 border-b bg-background/95 px-3 backdrop-blur">
+    <header className="sticky top-[var(--app-top)] z-20 flex h-16 items-center gap-2 border-b bg-background/95 px-3 backdrop-blur">
       {back && (
         <Link
           to={back}
