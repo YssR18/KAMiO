@@ -3,6 +3,7 @@ import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { Check, Search, Trash2, User, X } from 'lucide-react'
 import { toast } from 'sonner'
 
+import { Calculator } from '@/components/app/Calculator'
 import { Pill, Screen, ScreenHeader } from '@/components/app/Screen'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -81,7 +82,7 @@ function NewInvoiceScreen() {
 
   return (
     <Screen>
-      <ScreenHeader title={`${label} جديدة`} back="/invoices" />
+      <ScreenHeader title={`${label} جديدة`} back="/invoices" actions={<Calculator />} />
       <div className="flex flex-1 flex-col gap-4 p-4 pb-48">
         {/* 1. Customer / supplier */}
         <section className="flex flex-col gap-2">

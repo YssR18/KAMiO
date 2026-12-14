@@ -3,8 +3,9 @@ import { Link, createFileRoute } from '@tanstack/react-router'
 import { Eye, EyeOff, FileText, Moon, Package, Settings, ShoppingCart, Sun, Users } from 'lucide-react'
 
 import { AppIcon, Screen } from '@/components/app/Screen'
+import { Calculator } from '@/components/app/Calculator'
 import { Button } from '@/components/ui/button'
-import { formatMoney, invoiceRemaining, invoiceTotal } from '@/lib/format'
+import { formatMoney, invoiceTotal } from '@/lib/format'
 import { useStore } from '@/lib/store'
 
 export const Route = createFileRoute('/home')({
@@ -19,15 +20,13 @@ const sections = [
 ] as const
 
 function HomeScreen() {
-  const { user, settings, toggleDark, logout, invoices, customers, customerBalance, products } = useStore()
+  const { user, settings, toggleDark, logout, invoices, products } = useStore()
 
   const [showSales, setShowSales] = React.useState(false)
   const today = new Date().toDateString()
   const todaySales = invoices
     .filter((i) => i.type === 'sale' && new Date(i.date).toDateString() === today)
     .reduce((s, i) => s + invoiceTotal(i), 0)
-  const unpaidCount = invoices.filter((i) => i.type === 'sale' && invoiceRemaining(i) > 0).length
-  const totalDebt = customers.reduce((s, c) => s + Math.max(0, customerBalance(c.id)), 0)
   const lowStock = products.filter((p) => p.quantity <= 5).length
 
   return (
@@ -38,6 +37,7 @@ function HomeScreen() {
           <p className="text-sm text-muted-foreground">مرحباً</p>
           <p className="text-xl font-bold leading-tight">{user ?? 'المستخدم'}</p>
         </div>
+        <Calculator />
         <Button variant="outline" size="icon-lg" onClick={toggleDark} aria-label={settings.dark ? 'الوضع الفاتح' : 'الوضع الداكن'} className="rounded-xl">
           {settings.dark ? <Sun className="size-5" /> : <Moon className="size-5" />}
         </Button>
@@ -63,14 +63,6 @@ function HomeScreen() {
             </button>
           </div>
           <p className="num text-3xl font-extrabold">{showSales ? formatMoney(todaySales) : '••••••'}</p>
-        </div>
-        <div className="rounded-2xl border bg-card p-3">
-          <p className="text-sm text-muted-foreground">ديون العملاء</p>
-          <p className="num text-lg font-bold text-danger">{formatMoney(totalDebt)}</p>
-        </div>
-        <div className="rounded-2xl border bg-card p-3">
-          <p className="text-sm text-muted-foreground">فواتير غير خالصة</p>
-          <p className="num text-lg font-bold text-warning">{unpaidCount}</p>
         </div>
       </section>
 

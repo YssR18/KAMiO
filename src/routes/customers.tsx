@@ -1,9 +1,10 @@
 import * as React from 'react'
 import { Link, createFileRoute } from '@tanstack/react-router'
-import { MapPin, Phone, Search, UserPlus, Users } from 'lucide-react'
+import { ArrowDownUp, MapPin, Phone, Search, UserPlus, Users } from 'lucide-react'
 
 import { EmptyState, Pill, Screen, ScreenHeader } from '@/components/app/Screen'
 import { Button } from '@/components/ui/button'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import { debtTone, formatMoney } from '@/lib/format'
 import { useStore } from '@/lib/store'
@@ -12,10 +13,42 @@ export const Route = createFileRoute('/customers')({
   component: CustomersScreen,
 })
 
+type SortId = 'all' | 'most' | 'least' | 'none' | 'paid' | 'late'
+const SORTS: { id: SortId; label: string }[] = [
+  { id: 'all', label: 'الكل' },
+  { id: 'most', label: 'الأكثر دينا' },
+  { id: 'least', label: 'الأقل دينا' },
+  { id: 'none', label: 'بلا دين' },
+  { id: 'paid', label: 'آخر من سدّد' },
+  { id: 'late', label: 'المتأخر عن السداد (أكثر من 30 يوما)' },
+]
+
 function CustomersScreen() {
-  const { customers, customerBalance } = useStore()
+  const { customers, customerBalance, entries, invoices } = useStore()
   const [q, setQ] = React.useState('')
-  const list = customers.filter((c) => !q.trim() || c.name.includes(q.trim()) || c.phone.replace(/\s/g, '').includes(q.replace(/\s/g, '')))
+  const [sort, setSort] = React.useState<SortId>('all')
+  const matches = customers.filter((c) => !q.trim() || c.name.includes(q.trim()) || c.phone.replace(/\s/g, '').includes(q.replace(/\s/g, '')))
+
+  // Last time each customer paid (a payment entry or money paid on a sale invoice) and last activity of any kind
+  const lastPaid = new Map<string, string>()
+  const lastActive = new Map<string, string>()
+  const bump = (m: Map<string, string>, id: string, d: string) => { if (!m.has(id) || d > m.get(id)!) m.set(id, d) }
+  for (const e of entries) { bump(lastActive, e.customerId, e.date); if (e.kind === 'payment') bump(lastPaid, e.customerId, e.date) }
+  for (const i of invoices) if (i.customerId && i.type === 'sale') { bump(lastActive, i.customerId, i.date); if (i.paid > 0) bump(lastPaid, i.customerId, i.date) }
+  const LATE_MS = 30 * 24 * 3600 * 1000
+  const isLate = (id: string) => customerBalance(id) > 0 && Date.now() - new Date(lastPaid.get(id) ?? lastActive.get(id) ?? 0).getTime() > LATE_MS
+
+  const list = (() => {
+    const bal = (id: string) => customerBalance(id)
+    switch (sort) {
+      case 'most': return matches.filter((c) => bal(c.id) > 0).sort((a, b) => bal(b.id) - bal(a.id))
+      case 'least': return matches.filter((c) => bal(c.id) > 0).sort((a, b) => bal(a.id) - bal(b.id))
+      case 'none': return matches.filter((c) => bal(c.id) <= 0)
+      case 'paid': return matches.filter((c) => lastPaid.has(c.id)).sort((a, b) => lastPaid.get(b.id)!.localeCompare(lastPaid.get(a.id)!))
+      case 'late': return matches.filter((c) => isLate(c.id))
+      default: return matches
+    }
+  })()
 
   return (
     <Screen>
@@ -26,12 +59,28 @@ function CustomersScreen() {
             <UserPlus className="size-5" /> إضافة عميل
           </Link>
         </Button>
-        <div className="relative">
-          <Search className="pointer-events-none absolute start-3 top-1/2 size-5 -translate-y-1/2 text-muted-foreground" />
-          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="بحث بالاسم أو الهاتف" className="h-12 ps-10 text-base" aria-label="بحث عن عميل" />
+        <div className="flex gap-2">
+          <div className="relative flex-1">
+            <Search className="pointer-events-none absolute start-3 top-1/2 size-5 -translate-y-1/2 text-muted-foreground" />
+            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="بحث بالاسم أو الهاتف" className="h-12 ps-10 text-base" aria-label="بحث عن عميل" />
+          </div>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant={sort === 'all' ? 'outline' : 'default'} className="size-12 rounded-xl" aria-label="تصنيف العملاء">
+                <ArrowDownUp className="size-5" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start">
+              <DropdownMenuRadioGroup value={sort} onValueChange={(v) => setSort(v as SortId)}>
+                {SORTS.map((o) => (
+                  <DropdownMenuRadioItem key={o.id} value={o.id}>{o.label}</DropdownMenuRadioItem>
+                ))}
+              </DropdownMenuRadioGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
 
-        {list.length === 0 && <EmptyState icon={<Users />} title="لا يوجد عملاء" hint="أضف أول عميل من الزر بالأعلى" />}
+        {list.length === 0 && <EmptyState icon={<Users />} title="لا يوجد عملاء" hint={sort === 'all' ? 'أضف أول عميل من الزر بالأعلى' : 'لا يوجد عميل في هذا التصنيف'} />}
 
         <ul className="flex flex-col gap-3">
           {list.map((c) => {
@@ -49,7 +98,7 @@ function CustomersScreen() {
                     <span className={`num text-xl font-extrabold ${b > 0 ? 'text-danger' : 'text-success'}`}>{formatMoney(b)}</span>
                   </div>
                   <div className="mt-2 flex flex-col items-start gap-1 text-sm text-muted-foreground">
-                    <Pill tone={t.tone}>{t.label}</Pill>
+                    {t.label !== 'عليه دين' && <Pill tone={t.tone}>{t.label}</Pill>}
                     {c.phone && (
                       <span className="flex items-center gap-1.5">
                         <Phone className="size-4" /> <span dir="ltr">{c.phone}</span>

@@ -33,7 +33,7 @@ function SettingsScreen() {
           <Label htmlFor="dark" className="flex items-center gap-3 text-base font-bold">
             <Moon className="size-5" /> الوضع الداكن
           </Label>
-          <Switch id="dark" checked={settings.dark} onCheckedChange={toggleDark} />
+          <Switch id="dark" variant="theme" checked={settings.dark} onCheckedChange={toggleDark} />
         </div>
 
         <Accordion type="single" collapsible className="flex flex-col gap-3">
@@ -233,10 +233,10 @@ function BackupSettings() {
         <span className="num font-semibold">{products.length}</span> منتج، وجميع التسديدات والإعدادات.
       </p>
       <div className="grid grid-cols-2 gap-2">
-        <Button variant="outline" className="h-12 text-base" onClick={() => void download()}>
+        <Button className="h-12 bg-success text-base font-bold text-white hover:bg-success/90" onClick={() => void download()}>
           <Download className="size-5" /> تصدير
         </Button>
-        <Button variant="outline" className="h-12 text-base" onClick={() => fileRef.current?.click()}>
+        <Button className="h-12 bg-info text-base font-bold text-white hover:bg-info/90" onClick={() => fileRef.current?.click()}>
           <Upload className="size-5" /> استيراد
         </Button>
       </div>

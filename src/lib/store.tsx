@@ -48,6 +48,7 @@ interface StoreValue {
   toggleDark: () => void
   updateSettings: (patch: Partial<AppSettings>) => void
   addCustomer: (c: Omit<Customer, 'id' | 'createdAt'>) => Customer
+  updateCustomer: (id: string, patch: Partial<Omit<Customer, 'id' | 'createdAt'>>) => void
   addEntry: (e: Omit<AccountEntry, 'id' | 'date'>) => void
   saveProduct: (p: Omit<Product, 'id'> & { id?: string }) => void
   saveInvoice: (inv: Omit<Invoice, 'id' | 'number' | 'date'> & { id?: string }) => Invoice
@@ -226,6 +227,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         setCustomers((cs) => [created, ...cs])
         return created
       },
+      updateCustomer: (id, patch) => setCustomers((cs) => cs.map((c) => (c.id === id ? { ...c, ...patch } : c))),
       addEntry: (e) => setEntries((es) => [{ ...e, id: uid(), date: new Date().toISOString() }, ...es]),
       saveProduct: (p) => {
         if (p.id) setProducts((ps) => ps.map((x) => (x.id === p.id ? { ...x, ...p, id: x.id } : x)))

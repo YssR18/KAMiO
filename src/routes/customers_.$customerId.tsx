@@ -1,6 +1,6 @@
 import * as React from 'react'
 import { createFileRoute } from '@tanstack/react-router'
-import { Ban, Check, FileText, HandCoins, MapPin, Phone, Plus, Printer, ReceiptText, Share2 } from 'lucide-react'
+import { FileText, HandCoins, MapPin, Pencil, Phone, Plus, Printer, ReceiptText, Share2 } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { InvoiceDetailDialog } from '@/components/app/InvoiceDetailDialog'
@@ -13,7 +13,7 @@ import { debtTone, formatDate, formatDateTime, formatMoney, invoiceRemaining, in
 import { balanceSteps } from '@/lib/ledger'
 import { printReceipt, reportPrint, shareOnWhatsApp } from '@/lib/share'
 import { useStore } from '@/lib/store'
-import type { AccountEntry, Invoice } from '@/lib/types'
+import type { AccountEntry, Customer, Invoice } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
 export const Route = createFileRoute('/customers_/$customerId')({
@@ -24,11 +24,12 @@ type Tx = { kind: 'invoice'; date: string; invoice: Invoice } | { kind: 'entry';
 
 function CustomerScreen() {
   const { customerId } = Route.useParams()
-  const { customers, invoices, entries, customerBalance, addEntry, settings } = useStore()
+  const { customers, invoices, entries, customerBalance, addEntry, updateCustomer, settings } = useStore()
   const customer = customers.find((c) => c.id === customerId)
   const [entryKind, setEntryKind] = React.useState<'payment' | 'debt' | null>(null)
   const [selected, setSelected] = React.useState<Tx | null>(null)
   const [openInvoice, setOpenInvoice] = React.useState<Invoice | null>(null)
+  const [editOpen, setEditOpen] = React.useState(false)
 
   // Not found yet while saved data is still loading
   if (!customer) return null
@@ -59,36 +60,16 @@ function CustomerScreen() {
           <div>
             <h2 className="text-2xl font-extrabold">{customer.name}</h2>
           </div>
-          <Pill tone={t.tone}>{t.label}</Pill>
+          <div className="flex items-center gap-2">{t.label !== 'عليه دين' && <Pill tone={t.tone}>{t.label}</Pill>}<Button variant="outline" size="icon" aria-label="تعديل العميل" onClick={() => setEditOpen(true)}><Pencil className="size-4" /></Button></div>
         </div>
-        <div className="mt-4 flex flex-col gap-3">
-          <div className="rounded-2xl border p-4">
-            <h3 className="mb-2 text-sm font-bold text-muted-foreground">المعلومات الشخصية</h3>
-            <dl className="grid gap-2 text-base">
-              <div className="flex items-center gap-2">
-                <Phone className="size-4 text-muted-foreground" />
-                <dd dir="ltr">{customer.phone || '—'}</dd>
-              </div>
-              <div className="flex items-center gap-2">
-                <MapPin className="size-4 text-muted-foreground" />
-                <dd>{customer.address || '—'}</dd>
-              </div>
-            </dl>
+        <div className="mt-4 grid grid-cols-2 gap-3">
+          <div className="flex min-w-0 items-center gap-2 rounded-2xl border p-3">
+            <Phone className="size-4 shrink-0 text-muted-foreground" />
+            <span dir="ltr" className="num truncate">{customer.phone || '—'}</span>
           </div>
-          <div className="rounded-2xl border p-4">
-            <h3 className="mb-2 text-sm font-bold text-muted-foreground">المعلومات المالية</h3>
-            <dl className="grid gap-2 text-base">
-              <div className="flex items-center gap-2">
-                {customer.canBorrow ? <Check className="size-4 text-success" /> : <Ban className="size-4 text-danger" />}
-                <dd className={customer.canBorrow ? 'text-success' : 'text-danger'}>
-                  {customer.canBorrow ? 'مسموح له بالاستدانة' : 'ممنوع من الاستدانة'}
-                  {customer.creditLimit ? <span className="text-muted-foreground"> · الحد {formatMoney(customer.creditLimit)}</span> : null}
-                </dd>
-              </div>
-              {customer.openingBalance !== 0 && (
-                <div className="text-sm text-muted-foreground">الرصيد الافتتاحي: {formatMoney(customer.openingBalance)}</div>
-              )}
-            </dl>
+          <div className="flex min-w-0 items-center gap-2 rounded-2xl border p-3">
+            <MapPin className="size-4 shrink-0 text-muted-foreground" />
+            <span className="truncate">{customer.address || '—'}</span>
           </div>
         </div>
         <div className="mt-4 rounded-2xl bg-muted p-4 text-center">
@@ -227,6 +208,18 @@ function CustomerScreen() {
         </DialogContent>
       </Dialog>
 
+      <EditCustomerDialog
+        key={customer.id + String(editOpen)}
+        open={editOpen}
+        customer={customer}
+        onClose={() => setEditOpen(false)}
+        onSave={(patch) => {
+          updateCustomer(customer.id, patch)
+          toast.success('تم حفظ التعديل')
+          setEditOpen(false)
+        }}
+      />
+
       <InvoiceDetailDialog invoice={openInvoice} onOpenChange={(o) => !o && setOpenInvoice(null)} />
 
       <EntryDialog
@@ -280,6 +273,65 @@ function EntryDialog({ kind, onClose, onSave }: { kind: 'payment' | 'debt' | nul
           >
             حفظ
           </Button>
+        </form>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+function EditCustomerDialog({ open, customer, onClose, onSave }: { open: boolean; customer: Customer; onClose: () => void; onSave: (patch: Partial<Customer>) => void }) {
+  const [name, setName] = React.useState(customer.name)
+  const [phone, setPhone] = React.useState(customer.phone)
+  const [address, setAddress] = React.useState(customer.address)
+  const [canBorrow, setCanBorrow] = React.useState(customer.canBorrow)
+  const [limit, setLimit] = React.useState(customer.creditLimit ? String(customer.creditLimit) : '')
+  const [opening, setOpening] = React.useState(customer.openingBalance ? String(customer.openingBalance) : '')
+
+  return (
+    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="max-h-[92dvh] max-w-sm overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle className="text-xl">تعديل العميل</DialogTitle>
+          <DialogDescription>عدّل المعلومات ثم احفظ</DialogDescription>
+        </DialogHeader>
+        <form
+          className="flex flex-col gap-3"
+          onSubmit={(e) => {
+            e.preventDefault()
+            if (!name.trim()) return
+            onSave({
+              name: name.trim(),
+              phone: phone.trim(),
+              address: address.trim(),
+              canBorrow,
+              creditLimit: canBorrow && Number(limit) > 0 ? Number(limit) : undefined,
+              openingBalance: Number(opening) || 0,
+            })
+          }}
+        >
+          <Label htmlFor="e-name">الاسم</Label>
+          <Input id="e-name" value={name} onChange={(e) => setName(e.target.value)} className="h-12 text-base" />
+          <Label htmlFor="e-phone">الهاتف</Label>
+          <Input id="e-phone" type="tel" dir="ltr" value={phone} onChange={(e) => setPhone(e.target.value)} className="h-12 text-end text-base" />
+          <Label htmlFor="e-address">العنوان</Label>
+          <Input id="e-address" value={address} onChange={(e) => setAddress(e.target.value)} className="h-12 text-base" />
+          <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="الاستدانة">
+            <button type="button" role="radio" aria-checked={canBorrow} onClick={() => setCanBorrow(true)} className={cn('h-12 rounded-xl border-2 text-sm font-bold', canBorrow ? 'border-success bg-success-soft text-success' : 'text-muted-foreground')}>
+              مسموح بالاستدانة
+            </button>
+            <button type="button" role="radio" aria-checked={!canBorrow} onClick={() => setCanBorrow(false)} className={cn('h-12 rounded-xl border-2 text-sm font-bold', !canBorrow ? 'border-danger bg-danger-soft text-danger' : 'text-muted-foreground')}>
+              ممنوع من الاستدانة
+            </button>
+          </div>
+          {canBorrow && (
+            <>
+              <Label htmlFor="e-limit">الحد الأقصى للاستدانة</Label>
+              <Input id="e-limit" inputMode="decimal" value={limit} onChange={(e) => setLimit(e.target.value)} placeholder="بدون حد" className="num h-12 text-base" />
+            </>
+          )}
+          <Label htmlFor="e-open">الرصيد الافتتاحي</Label>
+          <Input id="e-open" inputMode="decimal" value={opening} onChange={(e) => setOpening(e.target.value)} placeholder="0" className="num h-12 text-base" />
+          <Button type="submit" disabled={!name.trim()} className="h-12 text-base font-bold">حفظ</Button>
         </form>
       </DialogContent>
     </Dialog>

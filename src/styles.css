@@ -484,3 +484,112 @@ code {
 /* Space for the Android status bar (notch / clock). Zero in a normal browser. */
 :root { --app-top: 0px; }
 html.is-native { --app-top: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px), 30px); }
+
+/* From Uiverse.io by mrhyddenn - https://uiverse.io/mrhyddenn/old-fish-66
+   MIT License, Copyright (c) mrhyddenn */
+.kswitch {
+  font-size: 17px;
+  position: relative;
+  display: inline-block;
+  flex-shrink: 0;
+  width: 62px;
+  height: 35px;
+  padding: 0;
+  cursor: pointer;
+  background: #fff;
+  transition: 0.4s;
+  border-radius: 30px;
+  border: 1px solid #ccc;
+}
+.kswitch[data-state='checked'] {
+  background-color: #5fdd54;
+  border: 1px solid transparent;
+}
+.kswitch:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.kswitch:disabled { opacity: 0.5; cursor: not-allowed; }
+.kswitch-thumb {
+  position: absolute;
+  display: block;
+  height: 1.9em;
+  width: 1.9em;
+  border-radius: 16px;
+  inset-inline-start: 1.2px;
+  top: -1px;
+  background-color: white;
+  box-shadow: 0 2px 5px #999999;
+  transition: 0.4s;
+}
+.kswitch[data-state='checked'] .kswitch-thumb { transform: translateX(1.5em); }
+:where([dir='rtl']) .kswitch[data-state='checked'] .kswitch-thumb { transform: translateX(-1.5em); }
+
+/* From Uiverse.io by Mohammad-Rahme-576 - https://uiverse.io/Mohammad-Rahme-576/weak-deer-13
+   MIT License, Copyright (c) Mohammad-Rahme-576
+   Used for the dark-mode switch only. */
+.kswitch-theme {
+  position: relative;
+  display: inline-block;
+  flex-shrink: 0;
+  width: 6em;
+  height: 3em;
+  font-size: 14px;
+  padding: 0;
+  user-select: none;
+  cursor: pointer;
+  border: 0;
+  background: linear-gradient(to right, #87ceeb, #e0f6ff);
+  border-radius: 50px;
+  transition: all 0.6s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1), inset 0 -5px 10px rgba(0, 0, 0, 0.1);
+  overflow: hidden;
+  direction: ltr;
+}
+.kswitch-theme[data-state='checked'] { background: linear-gradient(to right, #1a237e, #3949ab); }
+.kswitch-theme:hover { background: linear-gradient(to right, #64b5f6, #e3f2fd); }
+.kswitch-theme[data-state='checked']:hover { background: linear-gradient(to right, #283593, #5c6bc0); }
+.kswitch-theme:focus-visible { outline: none; box-shadow: 0 0 0.4em rgba(25, 118, 210, 0.5); }
+.kswitch-theme-thumb {
+  position: absolute;
+  display: block;
+  top: 0.3em;
+  left: 0.3em;
+  height: 2.4em;
+  width: 2.4em;
+  border-radius: 50%;
+  background-color: #ffd700;
+  transition: all 0.6s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2), inset 0 -2px 5px rgba(0, 0, 0, 0.2);
+  animation: ksunPulse 3s infinite;
+}
+.kswitch-theme[data-state='checked'] .kswitch-theme-thumb {
+  transform: translateX(3em);
+  background-color: #ffffff;
+  animation: kmoonPhase 5s infinite;
+}
+.kswitch-theme::before,
+.kswitch-theme::after {
+  content: '';
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  background-color: #ffffff;
+  border-radius: 50%;
+  transition: all 0.6s ease;
+  opacity: 0;
+}
+.kswitch-theme::before { top: 20%; left: 30%; }
+.kswitch-theme::after { bottom: 25%; right: 25%; }
+.kswitch-theme[data-state='checked']::before,
+.kswitch-theme[data-state='checked']::after { opacity: 1; animation: ktwinkle 2s infinite; }
+.kswitch-theme[data-state='checked']::before { animation-delay: 0.5s; }
+@keyframes ksunPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 215, 0, 0.7), 0 0 0 0 rgba(255, 215, 0, 0.4); }
+  50% { box-shadow: 0 0 20px 10px rgba(255, 215, 0, 0.7), 0 0 40px 20px rgba(255, 215, 0, 0.4); }
+}
+@keyframes kmoonPhase {
+  0%, 100% { box-shadow: inset -10px -5px 0 0 #ddd, 0 0 20px rgba(255, 255, 255, 0.5); }
+  50% { box-shadow: inset 0 0 0 0 #ddd, 0 0 20px rgba(255, 255, 255, 0.5); }
+}
+@keyframes ktwinkle { 0%, 100% { opacity: 0.2; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .kswitch, .kswitch-thumb, .kswitch-theme, .kswitch-theme-thumb { transition: none; animation: none !important; }
+}
