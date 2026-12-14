@@ -43,7 +43,7 @@ function SupplierScreen() {
       <ScreenHeader title={supplier.name} back="/customers" />
 
       <ProfileCard tone="green">
-        <div className="flex items-center justify-start gap-3">
+        <div className="flex items-center justify-between gap-3">
           <h2 className="text-2xl font-extrabold">{supplier.name}</h2>
           <Button variant="outline" size="icon" className="border-white/30 bg-white/15 text-white hover:bg-white/25 hover:text-white" aria-label="تعديل المورد" onClick={() => setEditOpen(true)}>
             <Pencil className="size-4" />

@@ -58,7 +58,7 @@ function CustomerScreen() {
       <ScreenHeader title={customer.name} back="/customers" />
 
       <ProfileCard tone="navy">
-        <div className="flex items-center justify-start gap-3">
+        <div className="flex items-center justify-between gap-3">
           <div>
             <h2 className="text-2xl font-extrabold">{customer.name}</h2>
           </div>

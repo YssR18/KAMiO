@@ -602,19 +602,9 @@ html.is-native { --app-top: max(env(safe-area-inset-top, 0px), var(--safe-area-i
   color: white;
   border-radius: 15px;
   background: linear-gradient(to right, var(--ucard-from, rgb(20, 30, 48)), var(--ucard-to, rgb(36, 59, 85)));
-  box-shadow: rgb(0 0 0 / 0.7) 5px 10px 50px, rgb(0 0 0 / 0.7) -5px 0px 250px;
   transition: all 0.3s ease-in-out;
   overflow: hidden;
 }
-.ucard:hover { box-shadow: rgb(0, 0, 0) 5px 10px 50px, rgb(0, 0, 0) -5px 0px 250px; }
-.ucard-moon {
-  position: absolute;
-  inset-inline-end: 15px;
-  top: 15px;
-  font-size: 20px;
-  transition: all 0.3s ease-in-out;
-}
-.ucard:hover > .ucard-moon { font-size: 23px; }
 .ucard .text-muted-foreground { color: rgb(255 255 255 / 0.7); }
 .ucard .border { border-color: rgb(255 255 255 / 0.25); }
 .ucard .bg-muted { background: rgb(255 255 255 / 0.12); }
