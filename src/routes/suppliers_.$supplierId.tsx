@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 
 import { EntryDialog } from '@/components/app/EntryDialog'
 import { InvoiceDetailDialog } from '@/components/app/InvoiceDetailDialog'
+import { ProfileCard } from '@/components/app/ProfileCard'
 import { EmptyState, Screen, ScreenHeader } from '@/components/app/Screen'
 import { SupplierDialog } from '@/components/app/Suppliers'
 import { Button } from '@/components/ui/button'
@@ -41,10 +42,10 @@ function SupplierScreen() {
     <Screen>
       <ScreenHeader title={supplier.name} back="/customers" />
 
-      <section className="m-4 rounded-3xl border-2 bg-card p-5">
-        <div className="flex items-start justify-between gap-2">
+      <ProfileCard tone="green">
+        <div className="flex items-center justify-start gap-3">
           <h2 className="text-2xl font-extrabold">{supplier.name}</h2>
-          <Button variant="outline" size="icon" aria-label="تعديل المورد" onClick={() => setEditOpen(true)}>
+          <Button variant="outline" size="icon" className="border-white/30 bg-white/15 text-white hover:bg-white/25 hover:text-white" aria-label="تعديل المورد" onClick={() => setEditOpen(true)}>
             <Pencil className="size-4" />
           </Button>
         </div>
@@ -70,7 +71,7 @@ function SupplierScreen() {
             <HandCoins className="size-5" /> تسديد
           </Button>
         </div>
-      </section>
+      </ProfileCard>
 
       <h3 className="px-4 pb-2 text-lg font-bold">التعاملات</h3>
       {txs.length === 0 ? (

@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 
 import { EntryDialog } from '@/components/app/EntryDialog'
 import { InvoiceDetailDialog } from '@/components/app/InvoiceDetailDialog'
+import { ProfileCard } from '@/components/app/ProfileCard'
 import { EmptyState, Pill, Screen, ScreenHeader } from '@/components/app/Screen'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -56,12 +57,12 @@ function CustomerScreen() {
     <Screen>
       <ScreenHeader title={customer.name} back="/customers" />
 
-      <section className="m-4 rounded-3xl border-2 bg-card p-5">
-        <div className="flex items-start justify-between gap-2">
+      <ProfileCard tone="navy">
+        <div className="flex items-center justify-start gap-3">
           <div>
             <h2 className="text-2xl font-extrabold">{customer.name}</h2>
           </div>
-          <div className="flex items-center gap-2">{t.label !== 'عليه دين' && <Pill tone={t.tone}>{t.label}</Pill>}<Button variant="outline" size="icon" aria-label="تعديل العميل" onClick={() => setEditOpen(true)}><Pencil className="size-4" /></Button></div>
+          <div className="flex items-center gap-2">{t.label !== 'عليه دين' && <Pill tone={t.tone}>{t.label}</Pill>}<Button variant="outline" size="icon" className="border-white/30 bg-white/15 text-white hover:bg-white/25 hover:text-white" aria-label="تعديل العميل" onClick={() => setEditOpen(true)}><Pencil className="size-4" /></Button></div>
         </div>
         <div className="mt-4 grid grid-cols-2 gap-3">
           <div className="flex min-w-0 items-center gap-2 rounded-2xl border p-3">
@@ -85,7 +86,7 @@ function CustomerScreen() {
             <HandCoins className="size-5" /> تسديد
           </Button>
         </div>
-      </section>
+      </ProfileCard>
 
       <h3 className="px-4 pb-2 text-lg font-bold">التعاملات</h3>
       {txs.length === 0 ? (
