@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { Phone, MapPin, Pencil, Truck } from 'lucide-react'
+import { Phone, MapPin, Truck } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { EmptyState } from '@/components/app/Screen'
@@ -37,7 +37,6 @@ export function SupplierList({ query, onEdit }: { query: string; onEdit: (s: Sup
               <div className="mt-2 flex flex-col items-start gap-1 text-sm text-muted-foreground">
                 {s.phone && <span className="flex items-center gap-1.5"><Phone className="size-4" /> <span dir="ltr">{s.phone}</span></span>}
                 {s.address && <span className="flex items-center gap-1.5"><MapPin className="size-4" /> {s.address}</span>}
-                <span className="flex items-center gap-1.5 text-xs"><Pencil className="size-3.5" /> اضغط للتعديل</span>
               </div>
             </button>
           </li>
