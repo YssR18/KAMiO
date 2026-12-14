@@ -14,7 +14,7 @@ export const Route = createFileRoute('/home')({
 
 const sections = [
   { to: '/sale', title: 'البيع', hint: 'فاتورة بيع جديدة', icon: ShoppingCart },
-  { to: '/customers', title: 'العملاء', hint: 'الحسابات والديون', icon: Users },
+  { to: '/customers', title: 'العملاء والموردين', hint: 'الحسابات والديون', icon: Users },
   { to: '/invoices', title: 'الفواتير', hint: 'مبيعات · مشتريات · طلبات', icon: FileText },
   { to: '/products', title: 'المنتجات', hint: 'الأسعار والمخزون', icon: Package },
 ] as const
@@ -77,7 +77,7 @@ function HomeScreen() {
               <Icon className="size-7" />
             </div>
             <div>
-              <p className="text-2xl font-extrabold">{title}</p>
+              <p className="text-2xl leading-tight font-extrabold">{title}</p>
               <p className="text-sm text-muted-foreground">{hint}</p>
             </div>
           </Link>
