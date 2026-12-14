@@ -50,6 +50,14 @@ export interface Invoice {
 }
 
 /** A manual entry on a customer account: a payment received or a debt added by hand */
+export interface Supplier {
+  id: string
+  name: string
+  phone: string
+  address: string
+  createdAt: string
+}
+
 export interface AccountEntry {
   id: string
   customerId: string

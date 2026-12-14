@@ -26,7 +26,7 @@ interface Party {
 function NewInvoiceScreen() {
   const { type } = Route.useSearch()
   const navigate = useNavigate()
-  const { products, customers, invoices, saveInvoice, customerBalance } = useStore()
+  const { products, customers, suppliers, invoices, saveInvoice, customerBalance } = useStore()
   const [partyQ, setPartyQ] = React.useState('')
   const [party, setParty] = React.useState<Party | null>(null)
   const [productQ, setProductQ] = React.useState('')
@@ -37,7 +37,7 @@ function NewInvoiceScreen() {
   const total = items.reduce((s, it) => s + it.quantity * it.price, 0)
 
   // Suggestions for the customer / supplier field: registered customers + suppliers from earlier purchases
-  const supplierNames = React.useMemo(() => [...new Set(invoices.filter((i) => i.type === 'purchase' && i.partyName).map((i) => i.partyName as string))], [invoices])
+  const supplierNames = React.useMemo(() => [...new Set([...suppliers.map((s) => s.name), ...invoices.filter((i) => i.type === 'purchase' && i.partyName).map((i) => i.partyName as string)])], [invoices, suppliers])
   const q = partyQ.trim()
   const customerHits = q ? customers.filter((c) => c.name.includes(q) || c.phone.includes(q)).slice(0, 5) : []
   const supplierHits = q ? supplierNames.filter((n) => n.includes(q) && !customers.some((c) => c.name === n)).slice(0, 5) : []

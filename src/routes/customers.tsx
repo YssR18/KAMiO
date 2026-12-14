@@ -1,13 +1,17 @@
 import * as React from 'react'
 import { Link, createFileRoute } from '@tanstack/react-router'
-import { ArrowDownUp, MapPin, Phone, Search, UserPlus, Users } from 'lucide-react'
+import { ArrowDownUp, MapPin, Phone, Search, Users } from 'lucide-react'
 
+import { PartyAdd } from '@/components/app/PartyAdd'
 import { EmptyState, Pill, Screen, ScreenHeader } from '@/components/app/Screen'
+import { SupplierDialog, SupplierList } from '@/components/app/Suppliers'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import { debtTone, formatMoney } from '@/lib/format'
 import { useStore } from '@/lib/store'
+import type { Supplier } from '@/lib/types'
+import { cn } from '@/lib/utils'
 
 export const Route = createFileRoute('/customers')({
   component: CustomersScreen,
@@ -27,6 +31,8 @@ function CustomersScreen() {
   const { customers, customerBalance, entries, invoices } = useStore()
   const [q, setQ] = React.useState('')
   const [sort, setSort] = React.useState<SortId>('all')
+  const [tab, setTab] = React.useState<'customers' | 'suppliers'>('customers')
+  const [supplierEdit, setSupplierEdit] = React.useState<Supplier | 'new' | null>(null)
   const matches = customers.filter((c) => !q.trim() || c.name.includes(q.trim()) || c.phone.replace(/\s/g, '').includes(q.replace(/\s/g, '')))
 
   // Last time each customer paid (a payment entry or money paid on a sale invoice) and last activity of any kind
@@ -52,18 +58,21 @@ function CustomersScreen() {
 
   return (
     <Screen>
-      <ScreenHeader title="العملاء" />
+      <ScreenHeader title="العملاء والموردون" actions={<PartyAdd onAddSupplier={() => { setTab('suppliers'); setSupplierEdit('new') }} />} />
       <div className="flex flex-col gap-3 p-4">
-        <Button asChild className="h-14 text-lg font-bold">
-          <Link to="/customers/new">
-            <UserPlus className="size-5" /> إضافة عميل
-          </Link>
-        </Button>
+        <div className="grid grid-cols-2 gap-1 rounded-2xl bg-muted p-1" role="tablist">
+          {([['customers', 'العملاء'], ['suppliers', 'الموردون']] as const).map(([id, label]) => (
+            <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={cn('h-11 rounded-xl text-base font-bold transition-colors', tab === id ? 'bg-background shadow-sm' : 'text-muted-foreground')}>
+              {label}
+            </button>
+          ))}
+        </div>
         <div className="flex gap-2">
           <div className="relative flex-1">
             <Search className="pointer-events-none absolute start-3 top-1/2 size-5 -translate-y-1/2 text-muted-foreground" />
             <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="بحث بالاسم أو الهاتف" className="h-12 ps-10 text-base" aria-label="بحث عن عميل" />
           </div>
+          {tab === 'customers' && (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant={sort === 'all' ? 'outline' : 'default'} className="size-12 rounded-xl" aria-label="تصنيف العملاء">
@@ -78,11 +87,13 @@ function CustomersScreen() {
               </DropdownMenuRadioGroup>
             </DropdownMenuContent>
           </DropdownMenu>
+          )}
         </div>
 
-        {list.length === 0 && <EmptyState icon={<Users />} title="لا يوجد عملاء" hint={sort === 'all' ? 'أضف أول عميل من الزر بالأعلى' : 'لا يوجد عميل في هذا التصنيف'} />}
+        {tab === 'suppliers' && <SupplierList query={q} onEdit={setSupplierEdit} />}
+        {tab === 'customers' && list.length === 0 && <EmptyState icon={<Users />} title="لا يوجد عملاء" hint={sort === 'all' ? 'أضف أول عميل من الزر بالأعلى' : 'لا يوجد عميل في هذا التصنيف'} />}
 
-        <ul className="flex flex-col gap-3">
+        {tab === 'customers' && <ul className="flex flex-col gap-3">
           {list.map((c) => {
             const b = customerBalance(c.id)
             const t = debtTone(c, b)
@@ -114,8 +125,9 @@ function CustomersScreen() {
               </li>
             )
           })}
-        </ul>
+        </ul>}
       </div>
+      <SupplierDialog value={supplierEdit} onClose={() => setSupplierEdit(null)} />
     </Screen>
   )
 }

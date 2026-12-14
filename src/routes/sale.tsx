@@ -19,6 +19,7 @@ import {
 import { toast } from 'sonner'
 
 import { BarcodeScanner } from '@/components/app/BarcodeScanner'
+import { Calculator } from '@/components/app/Calculator'
 import { QuickCustomerDialog } from '@/components/app/QuickCustomerDialog'
 import { EmptyState, Pill, Screen } from '@/components/app/Screen'
 import { Button } from '@/components/ui/button'
@@ -55,6 +56,7 @@ function SaleScreen() {
   const [confirmOpen, setConfirmOpen] = React.useState(false)
   const [menuAction, setMenuAction] = React.useState<MenuAction | null>(null)
   const [toDelete, setToDelete] = React.useState<Invoice | null>(null)
+  const [infoId, setInfoId] = React.useState<string | null>(null)
 
   const editing = editingInvoiceId ? invoices.find((i) => i.id === editingInvoiceId) : undefined
 
@@ -149,6 +151,7 @@ function SaleScreen() {
           <ArrowRight className="size-6" />
         </Link>
         <CustomerSearch customers={customers} value={customer} onChange={setCustomer} balanceOf={customerBalance} />
+        <Calculator />
         <DropdownMenu dir="rtl">
           <DropdownMenuTrigger asChild>
             <Button variant="outline" size="icon-lg" className="shrink-0 rounded-xl" aria-label="قائمة الفواتير">
@@ -215,7 +218,7 @@ function SaleScreen() {
             </li>
             {items.map((it) => (
               <li key={it.productId} className="grid grid-cols-[1fr_5.5rem_4.5rem_5rem_2.5rem] items-center gap-1 px-3 py-2">
-                <span className="text-sm leading-tight font-semibold">{it.name}</span>
+                <button type="button" className="text-start text-sm leading-tight font-semibold underline decoration-dotted underline-offset-4" onClick={() => setInfoId(it.productId)}>{it.name}</button>
                 <div className="flex items-center justify-center gap-0.5">
                   <button
                     className="flex size-7 items-center justify-center rounded-lg bg-muted"
@@ -289,6 +292,13 @@ function SaleScreen() {
           </Button>
         </div>
       </div>
+
+      <ProductPriceDialog
+        product={products.find((p) => p.id === infoId) ?? null}
+        line={items.find((i) => i.productId === infoId) ?? null}
+        onClose={() => setInfoId(null)}
+        onApply={(price) => setItems((l) => l.map((x) => (x.productId === infoId ? { ...x, price } : x)))}
+      />
 
       <BarcodeScanner open={scanOpen} onOpenChange={setScanOpen} onDetected={onScanned} />
 
@@ -379,6 +389,52 @@ function SaleScreen() {
         </DialogContent>
       </Dialog>
     </Screen>
+  )
+}
+
+/** Card over the sale screen: the product's three prices, buy price and stock; pick the price (and a per-unit discount) for this line only. */
+function ProductPriceDialog({ product, line, onClose, onApply }: { product: Product | null; line: InvoiceItem | null; onClose: () => void; onApply: (price: number) => void }) {
+  const [tier, setTier] = React.useState<0 | 1 | 2>(0)
+  const [disc, setDisc] = React.useState('')
+  React.useEffect(() => {
+    if (!product || !line) return
+    const idx = product.prices.findIndex((p) => p === line.price)
+    setTier((idx >= 0 ? idx : 0) as 0 | 1 | 2)
+    setDisc(idx >= 0 ? '' : String(Math.max(0, product.prices[0] - line.price) || ''))
+  }, [product?.id]) // eslint-disable-line react-hooks/exhaustive-deps
+  if (!product || !line) return <Dialog open={false} onOpenChange={onClose}><DialogContent className="hidden" /></Dialog>
+  const d = Math.max(0, Number(disc.replace(',', '.')) || 0)
+  const final = Math.max(0, product.prices[tier] - d)
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="max-w-sm">
+        <DialogHeader>
+          <DialogTitle className="text-xl">{product.name}</DialogTitle>
+          <DialogDescription>اختر سعر هذا المنتج في الفاتورة وحدّد الخصم</DialogDescription>
+        </DialogHeader>
+        <dl className="grid grid-cols-2 gap-y-2 rounded-xl bg-muted p-3 text-sm">
+          <dt className="text-muted-foreground">سعر الشراء</dt>
+          <dd className="num text-end font-bold">{formatMoney(product.buyPrice)}</dd>
+          <dt className="text-muted-foreground">الكمية في المخزون</dt>
+          <dd className="num text-end font-bold">{product.quantity}</dd>
+        </dl>
+        <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="السعر">
+          {([0, 1, 2] as const).map((i) => (
+            <button key={i} type="button" role="radio" aria-checked={tier === i} onClick={() => setTier(i)} className={cn('flex flex-col items-center rounded-xl border-2 py-2', tier === i ? 'border-foreground bg-accent' : 'text-muted-foreground')}>
+              <span className="text-xs">السعر {i + 1}</span>
+              <span className="num text-base font-extrabold">{formatMoney(product.prices[i])}</span>
+            </button>
+          ))}
+        </div>
+        <div className="flex items-center justify-between gap-3">
+          <label htmlFor="line-disc" className="text-sm font-semibold">خصم على الوحدة</label>
+          <Input id="line-disc" inputMode="decimal" value={disc} onChange={(e) => setDisc(e.target.value)} placeholder="0" className="num h-11 w-32 text-center" />
+        </div>
+        <Button className="h-12 text-base font-bold" onClick={() => { onApply(final); onClose() }}>
+          تطبيق · السعر <span className="num">{formatMoney(final)}</span>
+        </Button>
+      </DialogContent>
+    </Dialog>
   )
 }
 
