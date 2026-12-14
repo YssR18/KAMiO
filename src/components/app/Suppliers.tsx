@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { Link } from '@tanstack/react-router'
 import { Phone, MapPin, Truck } from 'lucide-react'
 import { toast } from 'sonner'
 
@@ -7,38 +8,31 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { formatMoney, invoiceRemaining } from '@/lib/format'
+import { formatMoney } from '@/lib/format'
 import { useStore } from '@/lib/store'
 import type { Supplier } from '@/lib/types'
 
-/** What is still owed to a supplier: the unpaid part of the purchase invoices written to that name. */
-function useOwed() {
-  const { invoices } = useStore()
-  return (name: string) => invoices.filter((i) => i.type === 'purchase' && i.partyName === name).reduce((s, i) => s + invoiceRemaining(i), 0)
-}
-
-export function SupplierList({ query, onEdit }: { query: string; onEdit: (s: Supplier) => void }) {
-  const { suppliers } = useStore()
-  const owed = useOwed()
+export function SupplierList({ query }: { query: string }) {
+  const { suppliers, supplierBalance } = useStore()
   const q = query.trim()
   const list = suppliers.filter((s) => !q || s.name.includes(q) || s.phone.includes(q))
   if (list.length === 0) return <EmptyState icon={<Truck />} title="لا يوجد موردون" hint="أضف مورداً من زر + بالأعلى" />
   return (
     <ul className="flex flex-col gap-3">
       {list.map((s) => {
-        const o = owed(s.name)
+        const o = supplierBalance(s.id)
         return (
           <li key={s.id}>
-            <button onClick={() => onEdit(s)} className="block w-full rounded-2xl border-2 bg-card p-4 text-start transition-colors hover:border-foreground/30">
+            <Link to="/suppliers/$supplierId" params={{ supplierId: s.id }} className="block w-full rounded-2xl border-2 bg-card p-4 text-start transition-colors hover:border-foreground/30">
               <div className="flex items-center justify-between gap-2">
                 <p className="text-lg font-bold">{s.name}</p>
-                <span className={`num text-xl font-extrabold ${o > 0 ? 'text-danger' : 'text-success'}`}>{formatMoney(o)}</span>
+                <span className={`num text-xl font-extrabold ${o > 0 ? 'text-danger' : 'text-success'}`}>{formatMoney(Math.abs(o))}</span>
               </div>
               <div className="mt-2 flex flex-col items-start gap-1 text-sm text-muted-foreground">
                 {s.phone && <span className="flex items-center gap-1.5"><Phone className="size-4" /> <span dir="ltr">{s.phone}</span></span>}
                 {s.address && <span className="flex items-center gap-1.5"><MapPin className="size-4" /> {s.address}</span>}
               </div>
-            </button>
+            </Link>
           </li>
         )
       })}
@@ -48,8 +42,7 @@ export function SupplierList({ query, onEdit }: { query: string; onEdit: (s: Sup
 
 /** Add (value = 'new') or edit a supplier. */
 export function SupplierDialog({ value, onClose }: { value: Supplier | 'new' | null; onClose: () => void }) {
-  const { addSupplier, updateSupplier, suppliers } = useStore()
-  const owed = useOwed()
+  const { addSupplier, updateSupplier, suppliers, supplierBalance } = useStore()
   const isNew = value === 'new'
   const [name, setName] = React.useState('')
   const [phone, setPhone] = React.useState('')
@@ -70,7 +63,7 @@ export function SupplierDialog({ value, onClose }: { value: Supplier | 'new' | n
         <DialogHeader>
           <DialogTitle className="text-xl">{isNew ? 'إضافة مورد' : 'تعديل المورد'}</DialogTitle>
           <DialogDescription>
-            {isNew || value === null ? 'أدخل معلومات المورد' : <>المتبقي له عليك: <span className="num font-bold">{formatMoney(owed(value.name))}</span></>}
+            {isNew || value === null ? 'أدخل معلومات المورد' : <>المتبقي له عليك: <span className="num font-bold">{formatMoney(supplierBalance(value.id))}</span></>}
           </DialogDescription>
         </DialogHeader>
         <form

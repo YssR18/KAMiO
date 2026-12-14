@@ -3,6 +3,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { FileText, HandCoins, MapPin, Pencil, Phone, Plus, Printer, ReceiptText, Share2 } from 'lucide-react'
 import { toast } from 'sonner'
 
+import { EntryDialog } from '@/components/app/EntryDialog'
 import { InvoiceDetailDialog } from '@/components/app/InvoiceDetailDialog'
 import { EmptyState, Pill, Screen, ScreenHeader } from '@/components/app/Screen'
 import { Button } from '@/components/ui/button'
@@ -232,50 +233,6 @@ function CustomerScreen() {
         }}
       />
     </Screen>
-  )
-}
-
-function EntryDialog({ kind, onClose, onSave }: { kind: 'payment' | 'debt' | null; onClose: () => void; onSave: (amount: number, note: string) => void }) {
-  const [amount, setAmount] = React.useState('')
-  const [note, setNote] = React.useState('')
-  React.useEffect(() => {
-    setAmount('')
-    setNote('')
-  }, [kind])
-  const value = Number(amount.replace(',', '.'))
-
-  return (
-    <Dialog open={kind !== null} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-sm">
-        <DialogHeader>
-          <DialogTitle className="text-xl">{kind === 'payment' ? 'تسديد' : 'إضافة دين'}</DialogTitle>
-          <DialogDescription>{kind === 'payment' ? 'مبلغ استلمته من العميل' : 'مبلغ يُضاف إلى دين العميل'}</DialogDescription>
-        </DialogHeader>
-        <form
-          className="flex flex-col gap-4"
-          onSubmit={(e) => {
-            e.preventDefault()
-            if (value > 0) onSave(value, note.trim())
-          }}
-        >
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="amount">المبلغ</Label>
-            <Input id="amount" inputMode="decimal" autoFocus value={amount} onChange={(e) => setAmount(e.target.value)} className="num h-14 text-center text-2xl font-bold" />
-          </div>
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="note">ملاحظة</Label>
-            <Input id="note" value={note} onChange={(e) => setNote(e.target.value)} className="h-12 text-base" />
-          </div>
-          <Button
-            type="submit"
-            disabled={!(value > 0)}
-            className={cn('h-14 text-lg font-bold text-white', kind === 'payment' ? 'bg-success hover:bg-success/90' : 'bg-danger hover:bg-danger/90')}
-          >
-            حفظ
-          </Button>
-        </form>
-      </DialogContent>
-    </Dialog>
   )
 }
 

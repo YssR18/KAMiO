@@ -90,7 +90,7 @@ function CustomersScreen() {
           )}
         </div>
 
-        {tab === 'suppliers' && <SupplierList query={q} onEdit={setSupplierEdit} />}
+        {tab === 'suppliers' && <SupplierList query={q} />}
         {tab === 'customers' && list.length === 0 && <EmptyState icon={<Users />} title="لا يوجد عملاء" hint={sort === 'all' ? 'أضف أول عميل من الزر بالأعلى' : 'لا يوجد عميل في هذا التصنيف'} />}
 
         {tab === 'customers' && <ul className="flex flex-col gap-3">

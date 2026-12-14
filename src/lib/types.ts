@@ -58,6 +58,16 @@ export interface Supplier {
   createdAt: string
 }
 
+/** A manual debt or payment on a supplier's account (purchase invoices count automatically). */
+export interface SupplierEntry {
+  id: string
+  supplierId: string
+  kind: 'payment' | 'debt'
+  amount: number
+  note: string
+  date: string
+}
+
 export interface AccountEntry {
   id: string
   customerId: string
