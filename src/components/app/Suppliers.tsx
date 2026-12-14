@@ -28,10 +28,16 @@ export function SupplierList({ query }: { query: string }) {
                 <p className="text-lg font-bold">{s.name}</p>
                 <span className={`num text-xl font-extrabold ${o > 0 ? 'text-danger' : 'text-success'}`}>{formatMoney(Math.abs(o))}</span>
               </div>
-              <div className="mt-2 flex flex-col items-start gap-1 text-sm text-muted-foreground">
-                {s.phone && <span className="flex items-center gap-1.5"><Phone className="size-4" /> <span dir="ltr">{s.phone}</span></span>}
-                {s.address && <span className="flex items-center gap-1.5"><MapPin className="size-4" /> {s.address}</span>}
-              </div>
+              {(s.phone || s.address) && (
+                <div className="mt-2 grid grid-cols-2 gap-2 text-sm text-muted-foreground">
+                  <span className="flex min-w-0 items-center gap-1.5 rounded-xl border px-2.5 py-2">
+                    <Phone className="size-4 shrink-0" /> <span dir="ltr" className="num truncate">{s.phone || '—'}</span>
+                  </span>
+                  <span className="flex min-w-0 items-center gap-1.5 rounded-xl border px-2.5 py-2">
+                    <MapPin className="size-4 shrink-0" /> <span className="truncate">{s.address || '—'}</span>
+                  </span>
+                </div>
+              )}
             </Link>
           </li>
         )

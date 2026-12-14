@@ -108,17 +108,17 @@ function CustomersScreen() {
                     <p className="text-lg font-bold">{c.name}</p>
                     <span className={`num text-xl font-extrabold ${b > 0 ? 'text-danger' : 'text-success'}`}>{formatMoney(b)}</span>
                   </div>
-                  <div className="mt-2 flex flex-col items-start gap-1 text-sm text-muted-foreground">
+                  <div className="mt-2 flex flex-col items-start gap-2 text-sm text-muted-foreground">
                     {t.label !== 'عليه دين' && <Pill tone={t.tone}>{t.label}</Pill>}
-                    {c.phone && (
-                      <span className="flex items-center gap-1.5">
-                        <Phone className="size-4" /> <span dir="ltr">{c.phone}</span>
-                      </span>
-                    )}
-                    {c.address && (
-                      <span className="flex items-center gap-1.5">
-                        <MapPin className="size-4" /> {c.address}
-                      </span>
+                    {(c.phone || c.address) && (
+                      <div className="grid w-full grid-cols-2 gap-2">
+                        <span className="flex min-w-0 items-center gap-1.5 rounded-xl border px-2.5 py-2">
+                          <Phone className="size-4 shrink-0" /> <span dir="ltr" className="num truncate">{c.phone || '—'}</span>
+                        </span>
+                        <span className="flex min-w-0 items-center gap-1.5 rounded-xl border px-2.5 py-2">
+                          <MapPin className="size-4 shrink-0" /> <span className="truncate">{c.address || '—'}</span>
+                        </span>
+                      </div>
                     )}
                   </div>
                 </Link>
