@@ -1,4 +1,4 @@
-import { Link } from '@tanstack/react-router'
+import { Link, useRouter } from '@tanstack/react-router'
 import { ArrowRight } from 'lucide-react'
 
 import appIcon from '@/assets/app-icon.png'
@@ -26,11 +26,19 @@ export function ScreenHeader({
   back?: '/home' | '/customers' | '/invoices' | null
   actions?: React.ReactNode
 }) {
+  const router = useRouter()
   return (
     <header className="sticky top-[var(--app-top)] z-20 flex h-16 items-center gap-2 border-b bg-background/95 px-3 backdrop-blur">
       {back && (
         <Link
           to={back}
+          onClick={(e) => {
+            // go back in history so the list keeps its tab, filter and scroll position
+            if (router.history.canGoBack()) {
+              e.preventDefault()
+              router.history.back()
+            }
+          }}
           aria-label="رجوع"
           className="flex size-11 items-center justify-center rounded-xl hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
         >

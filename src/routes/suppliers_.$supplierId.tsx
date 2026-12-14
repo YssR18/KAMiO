@@ -60,7 +60,6 @@ function SupplierScreen() {
           </div>
         </div>
         <div className="mt-4 rounded-2xl bg-muted p-4 text-center">
-          <p className="text-sm text-muted-foreground">{balance < 0 ? 'له عندك رصيد' : 'المتبقي له عليك'}</p>
           <p className={cn('num text-3xl font-extrabold', balance > 0 ? 'text-danger' : 'text-success')}>{formatMoney(Math.abs(balance))}</p>
         </div>
         <div className="mt-4 grid grid-cols-2 gap-2">

@@ -27,11 +27,23 @@ const SORTS: { id: SortId; label: string }[] = [
   { id: 'late', label: 'المتأخر عن السداد (أكثر من 30 يوما)' },
 ]
 
+let listState: { q: string; sort: SortId; tab: 'customers' | 'suppliers'; y: number } = { q: '', sort: 'all', tab: 'customers', y: 0 }
+
 function CustomersScreen() {
   const { customers, customerBalance, entries, invoices } = useStore()
-  const [q, setQ] = React.useState('')
-  const [sort, setSort] = React.useState<SortId>('all')
-  const [tab, setTab] = React.useState<'customers' | 'suppliers'>('customers')
+  const [q, setQ] = React.useState(listState.q)
+  const [sort, setSort] = React.useState<SortId>(listState.sort)
+  const [tab, setTab] = React.useState<'customers' | 'suppliers'>(listState.tab)
+  // remember the view so coming back from a profile restores it
+  listState = { ...listState, q, sort, tab }
+  React.useLayoutEffect(() => {
+    const restore = () => window.scrollTo(0, listState.y)
+    restore()
+    const t = setTimeout(restore, 60) // after the lists have rendered
+    const onScroll = () => { listState.y = window.scrollY }
+    const start = setTimeout(() => window.addEventListener('scroll', onScroll, { passive: true }), 120)
+    return () => { clearTimeout(t); clearTimeout(start); window.removeEventListener('scroll', onScroll) }
+  }, [])
   const [supplierEdit, setSupplierEdit] = React.useState<Supplier | 'new' | null>(null)
   const matches = customers.filter((c) => !q.trim() || c.name.includes(q.trim()) || c.phone.replace(/\s/g, '').includes(q.replace(/\s/g, '')))
 

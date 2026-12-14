@@ -75,7 +75,6 @@ function CustomerScreen() {
           </div>
         </div>
         <div className="mt-4 rounded-2xl bg-muted p-4 text-center">
-          <p className="text-sm text-muted-foreground">الدين الحالي</p>
           <p className={cn('num text-3xl font-extrabold', balance > 0 ? 'text-danger' : 'text-success')}>{formatMoney(balance)}</p>
         </div>
         <div className="mt-4 grid grid-cols-2 gap-2">
