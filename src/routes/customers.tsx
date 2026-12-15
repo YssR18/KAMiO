@@ -27,7 +27,7 @@ const SORTS: { id: SortId; label: string }[] = [
   { id: 'late', label: 'المتأخر عن السداد (أكثر من 30 يوما)' },
 ]
 
-let listState: { q: string; sort: SortId; tab: 'customers' | 'suppliers'; y: number } = { q: '', sort: 'all', tab: 'customers', y: 0 }
+const listState: { q: string; sort: SortId; tab: 'customers' | 'suppliers'; y: number } = { q: '', sort: 'all', tab: 'customers', y: 0 }
 
 function CustomersScreen() {
   const { customers, customerBalance, entries, invoices } = useStore()
@@ -35,7 +35,7 @@ function CustomersScreen() {
   const [sort, setSort] = React.useState<SortId>(listState.sort)
   const [tab, setTab] = React.useState<'customers' | 'suppliers'>(listState.tab)
   // remember the view so coming back from a profile restores it
-  listState = { ...listState, q, sort, tab }
+  React.useEffect(() => { Object.assign(listState, { q, sort, tab }) }, [q, sort, tab])
   React.useLayoutEffect(() => {
     const restore = () => window.scrollTo(0, listState.y)
     restore()

@@ -3,8 +3,8 @@ import { toast } from 'sonner'
 import { formatMoney, invoiceTotal, invoiceTypeLabel } from './format'
 import { openExternal } from './native'
 import { printLines, type PrintResult } from './printer'
-import { entryReceipt, invoiceReceipt } from './receipt'
-import type { AccountEntry, Customer, Invoice, PrinterSettings } from './types'
+import { entryReceipt, invoiceReceipt, supplierEntryReceipt } from './receipt'
+import type { AccountEntry, Customer, Invoice, PrinterSettings, Supplier, SupplierEntry } from './types'
 
 export function printInvoice(inv: Invoice, customer: Customer | undefined, printer: PrinterSettings, balance?: { old: number; next: number }): Promise<PrintResult> {
   return printLines(invoiceReceipt(inv, customer, printer, balance), printer)
@@ -14,12 +14,25 @@ export function printReceipt(entry: AccountEntry, customer: Customer, printer: P
   return printLines(entryReceipt(entry, customer, printer, balanceAfter), printer)
 }
 
-/** Shows an error toast when a print attempt fails. */
-export const reportPrint = (p: Promise<PrintResult>) =>
-  p.then((r) => {
-    if (!r.ok) toast.error(r.message)
-    return r.ok
-  })
+export function printSupplierReceipt(entry: SupplierEntry, supplier: Supplier, printer: PrinterSettings, balanceAfter: number): Promise<PrintResult> {
+  return printLines(supplierEntryReceipt(entry, supplier, printer, balanceAfter), printer)
+}
+
+/** Shows progress, then a success or error toast for a print attempt. */
+export const reportPrint = (p: Promise<PrintResult>) => {
+  const id = toast.loading('جارٍ الطباعة...')
+  return p.then(
+    (r) => {
+      if (r.ok) toast.success('تمت الطباعة', { id })
+      else toast.error(r.message, { id })
+      return r.ok
+    },
+    () => {
+      toast.error('تعذرت الطباعة', { id })
+      return false
+    },
+  )
+}
 
 /** Opens WhatsApp with a ready-made message; the phone number is converted to international format (Algeria by default) */
 export function shareOnWhatsApp(text: string, phone?: string) {

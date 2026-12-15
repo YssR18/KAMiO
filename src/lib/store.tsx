@@ -5,7 +5,7 @@
 import * as React from 'react'
 
 import { DEMO_PIN, fixtureCustomers, fixtureEntries, fixtureInvoices, fixtureProducts, fixtureSettings } from './fixtures'
-import { invoiceRemaining, uid } from './format'
+import { invoiceRemaining, setCurrencyVisible, uid } from './format'
 import { initNative } from './native'
 import { checkPin, makePinRecord } from './pin'
 import { readLocal, readMirror, writeDailyBackup, writeLocal, writeMirror } from './storage'
@@ -92,6 +92,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [entries, setEntries] = React.useState<AccountEntry[]>([])
   const [settings, setSettings] = React.useState(fixtureSettings)
   const [loaded, setLoaded] = React.useState(false)
+  // Applied while rendering so every child already formats amounts with the right setting
+  setCurrencyVisible(settings.showCurrency !== false)
   const [editingInvoiceId, setEditingInvoice] = React.useState<string | null>(null)
 
   // Load after mount: browser storage does not exist during server rendering.

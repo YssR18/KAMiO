@@ -85,6 +85,11 @@ export interface PrinterSettings {
   autoPrint: boolean
   shopName: string
   footer: string
+  /** Show the currency symbol on printed receipts (default on) */
+  showCurrency?: boolean
+  /** Barcode labels: print the product name / the price under the bars (default on) */
+  labelName?: boolean
+  labelPrice?: boolean
 }
 
 export interface AppSettings {
@@ -100,4 +105,6 @@ export interface AppSettings {
   printer: PrinterSettings
   lastBackup?: string
   autoBackup: boolean
+  /** Show the currency symbol everywhere in the app (default on) */
+  showCurrency?: boolean
 }

@@ -2,6 +2,7 @@
  * ESC/POS encoding for thermal printers.
  * Arabic is drawn as a bitmap (many printers have no Arabic font) and sent as raster graphics.
  */
+import { drawBarcode } from './barcode'
 import type { ReceiptLine } from './receipt'
 
 /** Printable width in dots: 58 mm paper = 384, 80 mm paper = 576. */
@@ -76,9 +77,16 @@ export async function drawReceipt(lines: ReceiptLine[], widthDots: number) {
       const yy = y + 6
       ops.push({ y: yy, draw: (c) => { c.fillRect(pad, yy, inner, 2) } })
       y += 14
+    } else if (l.t === 'barcode') {
+      const bars = drawBarcode(l.code, inner - 20)
+      if (bars) {
+        const yy = y + 4
+        ops.push({ y: yy, draw: (c) => { c.drawImage(bars, Math.round((widthDots - bars.width) / 2), yy) } })
+        y += bars.height + 12
+      }
     } else if (l.t === 'title' || l.t === 'center' || l.t === 'text') {
       const size = l.t === 'title' ? fs + 8 : fs
-      const font = `${l.t === 'title' ? 'bold ' : ''}${size}px ${family}`
+      const font = `${l.t === 'title' || (l.t === 'center' && l.bold) ? 'bold ' : ''}${size}px ${family}`
       for (const row of wrap(l.text, font)) {
         const yy = y
         ops.push({

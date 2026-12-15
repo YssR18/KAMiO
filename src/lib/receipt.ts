@@ -1,14 +1,18 @@
 /** A receipt as a list of lines. The same list is drawn as HTML (browser) or as a bitmap (thermal printer). */
-import { formatDateTime, formatMoney, invoiceSubtotal, invoiceTotal, invoiceTypeLabel } from './format'
-import type { AccountEntry, Customer, Invoice, PrinterSettings } from './types'
+import { drawBarcode } from './barcode'
+import { formatDateTime, formatMoney as money, invoiceSubtotal, invoiceTotal, invoiceTypeLabel } from './format'
+import type { AccountEntry, Customer, Invoice, PrinterSettings, Product, Supplier, SupplierEntry } from './types'
 
 export type ReceiptLine =
   | { t: 'title'; text: string }
-  | { t: 'center'; text: string }
+  | { t: 'center'; text: string; bold?: boolean }
+  | { t: 'barcode'; code: string }
   | { t: 'text'; text: string }
   | { t: 'row'; label: string; value: string; bold?: boolean }
   | { t: 'item'; name: string; detail: string; value: string }
   | { t: 'rule' }
+
+const moneyFor = (printer: PrinterSettings) => (n: number) => money(n, printer.showCurrency !== false)
 
 export function invoiceReceipt(
   inv: Invoice,
@@ -16,6 +20,7 @@ export function invoiceReceipt(
   printer: PrinterSettings,
   balance?: { old: number; next: number },
 ): ReceiptLine[] {
+  const formatMoney = moneyFor(printer)
   const lines: ReceiptLine[] = [
     { t: 'title', text: printer.shopName },
     { t: 'center', text: `${invoiceTypeLabel[inv.type]} رقم ${inv.number}` },
@@ -41,6 +46,7 @@ export function invoiceReceipt(
 }
 
 export function entryReceipt(entry: AccountEntry, customer: Customer, printer: PrinterSettings, balanceAfter: number): ReceiptLine[] {
+  const formatMoney = moneyFor(printer)
   const lines: ReceiptLine[] = [
     { t: 'title', text: printer.shopName },
     { t: 'center', text: entry.kind === 'payment' ? 'سند قبض' : 'سند دين' },
@@ -55,7 +61,41 @@ export function entryReceipt(entry: AccountEntry, customer: Customer, printer: P
   return lines
 }
 
+/** Payment / debt voucher for a supplier account. */
+export function supplierEntryReceipt(entry: SupplierEntry, supplier: Supplier, printer: PrinterSettings, balanceAfter: number): ReceiptLine[] {
+  const formatMoney = moneyFor(printer)
+  const lines: ReceiptLine[] = [
+    { t: 'title', text: printer.shopName },
+    { t: 'center', text: entry.kind === 'payment' ? 'سند دفع للمورد' : 'سند دين للمورد' },
+    { t: 'center', text: formatDateTime(entry.date) },
+    { t: 'text', text: `المورد: ${supplier.name}` },
+    { t: 'rule' },
+    { t: 'row', label: 'المبلغ', value: formatMoney(entry.amount), bold: true },
+    { t: 'row', label: 'المتبقي للمورد', value: formatMoney(balanceAfter) },
+  ]
+  if (entry.note) lines.push({ t: 'text', text: entry.note })
+  lines.push({ t: 'rule' }, { t: 'center', text: printer.footer })
+  return lines
+}
+
+/** One barcode label: name, bars with the number, price. */
+export function labelReceipt(product: Product, printer: PrinterSettings, level: 0 | 1 | 2 = 0): ReceiptLine[] {
+  const lines: ReceiptLine[] = []
+  if (printer.labelName !== false) lines.push({ t: 'center', text: product.name, bold: true })
+  lines.push({ t: 'barcode', code: product.barcode })
+  if (printer.labelPrice !== false) lines.push({ t: 'center', text: money(product.prices[level], printer.showCurrency !== false), bold: true })
+  lines.push({ t: 'rule' })
+  return lines
+}
+
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!)
+
+/** PNG data-URL image of a barcode for the browser print dialog (browser only). */
+function barcodeImg(code: string) {
+  if (typeof document === 'undefined') return ''
+  const c = drawBarcode(code, 300)
+  return c ? `<img src="${c.toDataURL('image/png')}" style="max-width:100%">` : esc(code)
+}
 
 /** HTML body used by the browser print dialog. */
 export function receiptHtml(lines: ReceiptLine[]) {
@@ -71,7 +111,8 @@ export function receiptHtml(lines: ReceiptLine[]) {
     else {
       flush()
       if (l.t === 'title') out.push(`<h1>${esc(l.text)}</h1>`)
-      else if (l.t === 'center') out.push(`<p class="c">${esc(l.text)}</p>`)
+      else if (l.t === 'center') out.push(`<p class="c">${l.bold ? '<b>' : ''}${esc(l.text)}${l.bold ? '</b>' : ''}</p>`)
+      else if (l.t === 'barcode') out.push(`<p class="c">${barcodeImg(l.code)}</p>`)
       else if (l.t === 'text') out.push(`<p>${esc(l.text)}</p>`)
       else out.push('<hr>')
     }

@@ -1,9 +1,10 @@
 import * as React from 'react'
 import { createFileRoute } from '@tanstack/react-router'
-import { Barcode, Camera, Package, Plus, Save, Search } from 'lucide-react'
+import { Barcode, Camera, Package, Plus, Printer, Save, Search } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { BarcodeScanner } from '@/components/app/BarcodeScanner'
+import { LabelPrintDialog } from '@/components/app/LabelPrintDialog'
 import { EmptyState, Pill, Screen, ScreenHeader } from '@/components/app/Screen'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -33,6 +34,7 @@ function ProductsScreen() {
   const [source, setSource] = React.useState<(typeof sources)[number]['id']>('all')
   const [editing, setEditing] = React.useState<Product | 'new' | null>(null)
   const [scanOpen, setScanOpen] = React.useState(false)
+  const [labels, setLabels] = React.useState<string[] | null>(null)
 
   const list = products
     .filter((p) => source === 'all' || p.source === source)
@@ -56,9 +58,14 @@ function ProductsScreen() {
       <ScreenHeader
         title="المنتجات"
         actions={
-          <Button size="icon-lg" className="rounded-xl" onClick={() => setEditing('new')} aria-label="إضافة منتج">
-            <Plus className="size-6" />
-          </Button>
+          <>
+            <Button size="icon-lg" variant="outline" className="rounded-xl" onClick={() => setLabels([])} aria-label="طباعة ملصقات الكود بار">
+              <Printer className="size-5" />
+            </Button>
+            <Button size="icon-lg" className="rounded-xl" onClick={() => setEditing('new')} aria-label="إضافة منتج">
+              <Plus className="size-6" />
+            </Button>
+          </>
         }
       />
       <div className="flex flex-col gap-3 px-4 pt-3">
@@ -117,13 +124,14 @@ function ProductsScreen() {
         )}
       </div>
 
-      <ProductDialog value={editing} onClose={() => setEditing(null)} />
+      <ProductDialog value={editing} onClose={() => setEditing(null)} onPrintLabel={(id) => { setEditing(null); setLabels([id]) }} />
+      <LabelPrintDialog open={labels !== null} onOpenChange={(o) => !o && setLabels(null)} initialIds={labels ?? []} />
       <BarcodeScanner open={scanOpen} onOpenChange={setScanOpen} onDetected={onScanned} />
     </Screen>
   )
 }
 
-function ProductDialog({ value, onClose }: { value: Product | 'new' | null; onClose: () => void }) {
+function ProductDialog({ value, onClose, onPrintLabel }: { value: Product | 'new' | null; onClose: () => void; onPrintLabel: (id: string) => void }) {
   const { saveProduct, products } = useStore()
   const isNew = value === 'new'
   const [form, setForm] = React.useState({ name: '', barcode: '', category: '', unit: 'قطعة', buyPrice: '', quantity: '', p1: '', p2: '', p3: '' })
@@ -227,6 +235,11 @@ function ProductDialog({ value, onClose }: { value: Product | 'new' | null; onCl
           <Button type="submit" disabled={!form.name.trim()} className="mt-1 h-14 text-lg font-bold">
             <Save className="size-5" /> حفظ
           </Button>
+          {!isNew && value && (
+            <Button type="button" variant="outline" className="h-12 text-base" onClick={() => onPrintLabel(value.id)}>
+              <Printer className="size-5" /> طباعة ملصق الكود بار
+            </Button>
+          )}
         </form>
         <BarcodeScanner open={scanOpen} onOpenChange={setScanOpen} onDetected={onScanned} />
       </DialogContent>

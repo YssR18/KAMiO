@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { createFileRoute, useNavigate, useRouter } from '@tanstack/react-router'
 import { Check, Search, Trash2, User, X } from 'lucide-react'
 import { toast } from 'sonner'
 
@@ -26,6 +26,7 @@ interface Party {
 function NewInvoiceScreen() {
   const { type } = Route.useSearch()
   const navigate = useNavigate()
+  const router = useRouter()
   const { products, customers, suppliers, invoices, saveInvoice, customerBalance } = useStore()
   const [partyQ, setPartyQ] = React.useState('')
   const [party, setParty] = React.useState<Party | null>(null)
@@ -74,7 +75,8 @@ function NewInvoiceScreen() {
     })
     toast.success(`تم حفظ ${label} رقم ${inv.number}`)
     setConfirmOpen(false)
-    void navigate({ to: '/invoices' })
+    if (router.history.canGoBack()) router.history.back()
+    else void navigate({ to: '/invoices', replace: true })
   }
 
   const customer = party?.customerId ? customers.find((c) => c.id === party.customerId) : undefined

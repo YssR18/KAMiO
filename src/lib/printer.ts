@@ -1,4 +1,6 @@
 /** Printing: Bluetooth thermal printer in the Android app, browser print dialog elsewhere. */
+import { registerPlugin } from '@capacitor/core'
+
 import { drawReceipt, encodeBitmap, paperDots, toBitmap } from './escpos'
 import { isNative, sleep } from './native'
 import { type ReceiptLine, receiptHtml } from './receipt'
@@ -7,7 +9,12 @@ import type { PrinterSettings } from './types'
 export interface FoundPrinter {
   name: string
   address: string
+  /** Already paired in the phone's Bluetooth settings */
+  paired?: boolean
 }
+
+/** Small native plugin (android/.../PairedDevicesPlugin.java): the Bluetooth plugin we use can only scan, it cannot list paired devices. */
+const PairedDevices = registerPlugin<{ list(): Promise<{ devices: { name?: string; address: string }[] }> }>('PairedDevices')
 
 export type PrintResult = { ok: true } | { ok: false; reason: 'no-printer' | 'bluetooth-off' | 'blocked' | 'failed'; message: string }
 
@@ -16,15 +23,33 @@ async function serial() {
   return BluetoothSerial
 }
 
-/** Looks for nearby Bluetooth devices (the printer must be switched on, ideally already paired in Android settings). */
+/** Lists the phone's paired devices first, then adds any other device found nearby (the printer must be switched on). */
 export async function findPrinters(): Promise<FoundPrinter[]> {
   const bt = await serial()
   const state = await bt.isEnabled()
   if (!state.enabled) await bt.enable()
-  const { devices } = await bt.scan()
   const seen = new Map<string, FoundPrinter>()
-  for (const d of devices) if (d.address) seen.set(d.address, { name: d.name || d.address, address: d.address })
+  try {
+    const { devices } = await PairedDevices.list()
+    for (const d of devices) if (d.address) seen.set(d.address, { name: d.name || d.address, address: d.address, paired: true })
+  } catch {
+    // no permission or no support: fall back to scanning only
+  }
+  try {
+    const { devices } = await bt.scan()
+    for (const d of devices) if (d.address && !seen.has(d.address)) seen.set(d.address, { name: d.name || d.address, address: d.address })
+  } catch (e) {
+    if (seen.size === 0) throw e
+  }
   return [...seen.values()]
+}
+
+/** Prints go through one queue: two jobs sent to the same printer at once would both fail. */
+let queue: Promise<unknown> = Promise.resolve()
+const enqueue = <T>(job: () => Promise<T>): Promise<T> => {
+  const run = queue.then(job, job)
+  queue = run.catch(() => {})
+  return run
 }
 
 async function sendToPrinter(address: string, bytes: number[]) {
@@ -65,17 +90,39 @@ function printViaBrowser(lines: ReceiptLine[], printer: PrinterSettings): PrintR
   return { ok: true }
 }
 
-export async function printLines(lines: ReceiptLine[], printer: PrinterSettings): Promise<PrintResult> {
-  if (!isNative()) return printViaBrowser(lines, printer)
+function failure(e: unknown): PrintResult {
+  const text = String((e as { message?: string })?.message ?? e)
+  if (/permission/i.test(text)) return { ok: false, reason: 'blocked', message: 'اسمح للتطبيق بصلاحية البلوتوث من إعدادات الهاتف' }
+  if (/disabled|not enabled|off/i.test(text)) return { ok: false, reason: 'bluetooth-off', message: 'شغّل البلوتوث ثم أعد المحاولة' }
+  return { ok: false, reason: 'failed', message: 'تعذرت الطباعة، تأكد أن الطابعة مفتوحة وقريبة' }
+}
+
+/** Each job is drawn separately (a very tall canvas fails on phones) and all are sent over one connection. */
+async function printJobs(jobs: ReceiptLine[][], printer: PrinterSettings): Promise<PrintResult> {
+  if (!isNative()) return printViaBrowser(jobs.flat(), printer)
   if (!printer.address) return { ok: false, reason: 'no-printer', message: 'اختر الطابعة من الإعدادات أولاً' }
-  try {
-    const { rgba, width, height } = await drawReceipt(lines, paperDots(printer.paperWidth))
-    const bytes = encodeBitmap(toBitmap(rgba, width, height), height)
-    await sendToPrinter(printer.address, bytes)
-    return { ok: true }
-  } catch (e) {
-    const text = String((e as { message?: string })?.message ?? e)
-    if (/disabled|not enabled|off/i.test(text)) return { ok: false, reason: 'bluetooth-off', message: 'شغّل البلوتوث ثم أعد المحاولة' }
-    return { ok: false, reason: 'failed', message: 'تعذرت الطباعة، تأكد أن الطابعة مفتوحة وقريبة' }
-  }
+  const address = printer.address
+  return enqueue(async () => {
+    try {
+      const bytes: number[] = []
+      for (const lines of jobs) {
+        const { rgba, width, height } = await drawReceipt(lines, paperDots(printer.paperWidth))
+        bytes.push(...encodeBitmap(toBitmap(rgba, width, height), height))
+      }
+      await sendToPrinter(address, bytes)
+      return { ok: true } as PrintResult
+    } catch (e) {
+      return failure(e)
+    }
+  })
+}
+
+export const printLines = (lines: ReceiptLine[], printer: PrinterSettings) => printJobs([lines], printer)
+
+/** Prints barcode labels; `labels` holds one entry per label (repeat for copies). */
+export function printLabels(labels: ReceiptLine[][], printer: PrinterSettings) {
+  const PER_JOB = 25
+  const jobs: ReceiptLine[][] = []
+  for (let i = 0; i < labels.length; i += PER_JOB) jobs.push(labels.slice(i, i + PER_JOB).flat())
+  return printJobs(jobs, printer)
 }

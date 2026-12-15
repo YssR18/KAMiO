@@ -1,8 +1,9 @@
 import * as React from 'react'
 import { createFileRoute } from '@tanstack/react-router'
-import { Bluetooth, DatabaseBackup, Download, Fingerprint, KeyRound, Loader2, Moon, Printer, ShieldCheck, Upload } from 'lucide-react'
+import { Banknote, Barcode, Bluetooth, DatabaseBackup, Download, Fingerprint, KeyRound, Loader2, Moon, Printer, ShieldCheck, Trash2, Upload } from 'lucide-react'
 import { toast } from 'sonner'
 
+import { LabelPrintDialog } from '@/components/app/LabelPrintDialog'
 import { Screen, ScreenHeader } from '@/components/app/Screen'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
 import { Button } from '@/components/ui/button'
@@ -23,7 +24,8 @@ export const Route = createFileRoute('/settings')({
 })
 
 function SettingsScreen() {
-  const { settings, toggleDark } = useStore()
+  const { settings, toggleDark, updateSettings } = useStore()
+  const [labelsOpen, setLabelsOpen] = React.useState(false)
 
   return (
     <Screen>
@@ -35,6 +37,24 @@ function SettingsScreen() {
           </Label>
           <Switch id="dark" variant="theme" checked={settings.dark} onCheckedChange={toggleDark} />
         </div>
+
+        <div className="flex items-center justify-between rounded-2xl border bg-card px-4 py-4">
+          <Label htmlFor="currency" className="flex items-center gap-3 text-base font-bold">
+            <Banknote className="size-5" /> إظهار رمز العملة (د.ج) في التطبيق
+          </Label>
+          <Switch id="currency" checked={settings.showCurrency !== false} onCheckedChange={(v) => updateSettings({ showCurrency: v })} />
+        </div>
+
+        <button
+          onClick={() => setLabelsOpen(true)}
+          className="flex w-full items-center gap-3 rounded-2xl border bg-card px-4 py-4 text-start"
+        >
+          <span className="flex size-10 items-center justify-center rounded-xl bg-muted [&_svg]:size-5"><Barcode /></span>
+          <span>
+            <span className="block text-base font-bold">طباعة ملصقات الكود بار</span>
+            <span className="block text-xs font-normal text-muted-foreground">اختر المنتجات وعدد الملصقات</span>
+          </span>
+        </button>
 
         <Accordion type="single" collapsible className="flex flex-col gap-3">
           <Section value="printer" icon={<Printer />} title="إعدادات الطابعة" hint={settings.printer.name || 'لا توجد طابعة مقترنة'}>
@@ -54,6 +74,7 @@ function SettingsScreen() {
         </Accordion>
 
       </div>
+      <LabelPrintDialog open={labelsOpen} onOpenChange={setLabelsOpen} />
     </Screen>
   )
 }
@@ -100,6 +121,11 @@ function PrinterSettings() {
           <span className="block font-semibold">الطابعة</span>
           <span className={cn('block', p.name ? 'text-success' : 'text-warning')}>{p.name || 'غير مقترنة'}</span>
         </span>
+        {p.name && (
+          <Button variant="ghost" size="icon" className="text-danger" aria-label="إزالة الطابعة" onClick={() => { set({ name: '', address: undefined }); toast.success('تمت إزالة الطابعة') }}>
+            <Trash2 className="size-5" />
+          </Button>
+        )}
         {native ? (
           <Button variant="outline" onClick={search} disabled={busy}>
             {busy ? <Loader2 className="size-5 animate-spin" /> : <Bluetooth className="size-5" />} بحث
@@ -120,7 +146,7 @@ function PrinterSettings() {
         <div className="flex flex-col gap-2">
           {found && found.length === 0 && (
             <p className="rounded-xl bg-warning-soft px-3 py-2.5 text-sm font-medium text-warning">
-              لم يظهر أي جهاز. شغّل الطابعة، واقترنها أولاً من إعدادات البلوتوث في الهاتف، ثم أعد البحث.
+              لم يظهر أي جهاز. شغّل الطابعة وقرّبها من الهاتف، ثم أعد البحث. إن لم تظهر، اقترنها أولاً من إعدادات البلوتوث في الهاتف (الرمز غالباً 0000 أو 1234).
             </p>
           )}
           {found?.map((d) => (
@@ -133,7 +159,10 @@ function PrinterSettings() {
               }}
               className="flex h-12 items-center justify-between rounded-xl border px-3 text-start font-semibold"
             >
-              <span>{d.name}</span>
+              <span>
+                {d.name}
+                {d.paired && <span className="ms-2 rounded-full bg-success-soft px-2 py-0.5 text-xs font-bold text-success">مقترن</span>}
+              </span>
               <span dir="ltr" className="num text-xs text-muted-foreground">{d.address}</span>
             </button>
           ))}
@@ -160,6 +189,10 @@ function PrinterSettings() {
       <div className="flex flex-col gap-2">
         <Label htmlFor="footer">نص أسفل الفاتورة</Label>
         <Input id="footer" value={p.footer} onChange={(e) => set({ footer: e.target.value })} className="h-12 text-base" />
+      </div>
+      <div className="flex items-center justify-between">
+        <Label htmlFor="rcur">إظهار رمز العملة في الوصل</Label>
+        <Switch id="rcur" checked={p.showCurrency !== false} onCheckedChange={(v) => set({ showCurrency: v })} />
       </div>
       <div className="flex items-center justify-between">
         <Label htmlFor="autoprint">طباعة تلقائية بعد كل بيع</Label>

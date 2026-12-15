@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest'
 
 import { encodeBitmap, toBitmap } from './escpos'
 import { checkPin, makePinRecord } from './pin'
-import { entryReceipt, invoiceReceipt, receiptHtml } from './receipt'
+import { isValidEan13 } from './barcode'
+import { entryReceipt, invoiceReceipt, labelReceipt, receiptHtml } from './receipt'
 import { fixtureSettings } from './fixtures'
 
 describe('PIN hashing', () => {
@@ -56,5 +57,27 @@ describe('receipts', () => {
   it('builds a payment voucher', () => {
     const lines = entryReceipt({ id: 'e', customerId: 'c', kind: 'payment', amount: 10, note: 'x', date: new Date().toISOString() }, { id: 'c', name: 'أحمد', phone: '', address: '', canBorrow: true, openingBalance: 0, createdAt: '' }, printer, 0)
     expect(lines[1]).toEqual({ t: 'center', text: 'سند قبض' })
+  })
+})
+
+describe('currency switch and labels', () => {
+  const printer = { ...fixtureSettings.printer }
+  const inv = { id: 'i', number: 1, type: 'sale' as const, items: [{ productId: 'p', name: 'x', quantity: 1, price: 100 }], discount: 0, paid: 100, priceLevel: 1 as const, date: new Date().toISOString() }
+  it('hides the currency on receipts when switched off', () => {
+    const on = invoiceReceipt(inv, undefined, printer).filter((l) => l.t === 'row').map((l) => (l as { value: string }).value)
+    const off = invoiceReceipt(inv, undefined, { ...printer, showCurrency: false }).filter((l) => l.t === 'row').map((l) => (l as { value: string }).value)
+    expect(on.every((v) => v.includes('د.ج'))).toBe(true)
+    expect(off.some((v) => v.includes('د.ج'))).toBe(false)
+  })
+  it('builds a label with name, bars and price, each optional', () => {
+    const product = { id: 'p', name: 'سكر', barcode: '2001234567893', buyPrice: 1, quantity: 1, prices: [10, 12, 14] as [number, number, number], source: 'manual' as const, unit: 'قطعة' }
+    expect(labelReceipt(product, printer).map((l) => l.t)).toEqual(['center', 'barcode', 'center', 'rule'])
+    expect(labelReceipt(product, { ...printer, labelName: false, labelPrice: false }).map((l) => l.t)).toEqual(['barcode', 'rule'])
+    expect(labelReceipt(product, printer, 2)[2]).toEqual({ t: 'center', text: '14 د.ج', bold: true })
+  })
+  it('validates EAN-13 check digits', () => {
+    expect(isValidEan13('4006381333931')).toBe(true)
+    expect(isValidEan13('4006381333932')).toBe(false)
+    expect(isValidEan13('abc')).toBe(false)
   })
 })

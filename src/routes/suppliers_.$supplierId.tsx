@@ -1,6 +1,6 @@
 import * as React from 'react'
 import { createFileRoute } from '@tanstack/react-router'
-import { FileText, HandCoins, MapPin, Pencil, Phone, Plus, ReceiptText } from 'lucide-react'
+import { FileText, HandCoins, MapPin, Pencil, Phone, Plus, Printer, ReceiptText } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { EntryDialog } from '@/components/app/EntryDialog'
@@ -11,6 +11,7 @@ import { SupplierDialog } from '@/components/app/Suppliers'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { formatDateTime, formatMoney, invoiceRemaining, invoiceTotal, invoiceTypeLabel } from '@/lib/format'
+import { printSupplierReceipt, reportPrint } from '@/lib/share'
 import { useStore } from '@/lib/store'
 import type { Invoice, SupplierEntry } from '@/lib/types'
 import { cn } from '@/lib/utils'
@@ -23,7 +24,7 @@ type Tx = { kind: 'invoice'; date: string; invoice: Invoice } | { kind: 'entry';
 
 function SupplierScreen() {
   const { supplierId } = Route.useParams()
-  const { suppliers, invoices, supplierEntries, supplierBalance, addSupplierEntry } = useStore()
+  const { suppliers, invoices, supplierEntries, supplierBalance, addSupplierEntry, settings } = useStore()
   const supplier = suppliers.find((s) => s.id === supplierId)
   const [entryKind, setEntryKind] = React.useState<'payment' | 'debt' | null>(null)
   const [editOpen, setEditOpen] = React.useState(false)
@@ -117,6 +118,9 @@ function SupplierScreen() {
                 <dt className="text-muted-foreground">ملاحظة</dt>
                 <dd className="text-end">{selected.note || '—'}</dd>
               </dl>
+              <Button className="h-12 text-base" onClick={() => void reportPrint(printSupplierReceipt(selected, supplier, settings.printer, balance))}>
+                <Printer className="size-5" /> طباعة السند
+              </Button>
             </>
           )}
         </DialogContent>

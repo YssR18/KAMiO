@@ -2,8 +2,13 @@ import type { Customer, Invoice, InvoiceType } from './types'
 
 const money = new Intl.NumberFormat('ar-DZ-u-nu-latn', { maximumFractionDigits: 2 })
 
-/** Format an amount with the currency suffix, e.g. "1,250 د.ج" */
-export const formatMoney = (n: number) => `${money.format(Math.round(n * 100) / 100)} د.ج`
+let currencyVisible = true
+/** App-wide switch for the currency suffix (set from the settings screen). */
+export const setCurrencyVisible = (on: boolean) => {
+  currencyVisible = on
+}
+/** Format an amount with the currency suffix, e.g. "1,250 د.ج". `currency` overrides the app-wide switch (used by receipts). */
+export const formatMoney = (n: number, currency: boolean = currencyVisible) => `${money.format(Math.round(n * 100) / 100)}${currency ? ' د.ج' : ''}`
 export const formatNumber = (n: number) => money.format(n)
 
 const dateFmt = new Intl.DateTimeFormat('ar-DZ-u-nu-latn', { day: 'numeric', month: 'short', year: 'numeric' })

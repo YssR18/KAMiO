@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { createFileRoute, useNavigate, useRouter } from '@tanstack/react-router'
 import { Ban, Check, Save } from 'lucide-react'
 import { toast } from 'sonner'
 
@@ -17,6 +17,7 @@ export const Route = createFileRoute('/customers_/new')({
 function NewCustomerScreen() {
   const { addCustomer } = useStore()
   const navigate = useNavigate()
+  const router = useRouter()
   const [name, setName] = React.useState('')
   const [phone, setPhone] = React.useState('')
   const [address, setAddress] = React.useState('')
@@ -38,7 +39,9 @@ function NewCustomerScreen() {
       openingBalance: Number(opening) || 0,
     })
     toast.success(`تم حفظ العميل ${c.name}`)
-    navigate({ to: '/customers' })
+    // go back to the list that opened this page, so the add form never stays in the history
+    if (router.history.canGoBack()) router.history.back()
+    else void navigate({ to: '/customers', replace: true })
   }
 
   return (

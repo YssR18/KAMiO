@@ -72,5 +72,6 @@ export const fixtureSettings: AppSettings = {
   pinIsDefault: true,
   fingerprint: false,
   autoBackup: true,
-  printer: { name: '', paperWidth: '58', autoPrint: false, shopName: 'متجري', footer: 'شكراً لتعاملكم معنا' },
+  showCurrency: true,
+  printer: { name: '', paperWidth: '58', autoPrint: false, shopName: 'متجري', footer: 'شكراً لتعاملكم معنا', showCurrency: true, labelName: true, labelPrice: true },
 }
