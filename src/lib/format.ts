@@ -4,6 +4,7 @@ const money = new Intl.NumberFormat('ar-DZ-u-nu-latn', { maximumFractionDigits: 
 
 let currencyVisible = true
 /** App-wide switch for the currency suffix (set from the settings screen). */
+export const isCurrencyVisible = () => currencyVisible
 export const setCurrencyVisible = (on: boolean) => {
   currencyVisible = on
 }

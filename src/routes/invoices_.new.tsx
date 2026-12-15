@@ -1,16 +1,18 @@
 import * as React from 'react'
 import { createFileRoute, useNavigate, useRouter } from '@tanstack/react-router'
-import { Check, Search, Trash2, User, X } from 'lucide-react'
+import { Camera, Check, Plus, Search, Trash2, X } from 'lucide-react'
 import { toast } from 'sonner'
 
+import { BarcodeScanner } from '@/components/app/BarcodeScanner'
 import { Calculator } from '@/components/app/Calculator'
-import { Pill, Screen, ScreenHeader } from '@/components/app/Screen'
+import { ProductDialog } from '@/components/app/ProductDialog'
+import { Screen, ScreenHeader } from '@/components/app/Screen'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
-import { debtTone, formatMoney, invoiceRemaining, invoiceTypeLabel } from '@/lib/format'
+import { formatDate, formatMoney, invoiceRemaining, invoiceTypeLabel } from '@/lib/format'
 import { useStore } from '@/lib/store'
-import type { InvoiceItem } from '@/lib/types'
+import type { InvoiceItem, Product } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
 export const Route = createFileRoute('/invoices_/new')({
@@ -33,9 +35,13 @@ function NewInvoiceScreen() {
   const [productQ, setProductQ] = React.useState('')
   const [items, setItems] = React.useState<InvoiceItem[]>([])
   const [confirmOpen, setConfirmOpen] = React.useState(false)
+  const [scanOpen, setScanOpen] = React.useState(false)
+  const [newProductOpen, setNewProductOpen] = React.useState(false)
 
   const label = invoiceTypeLabel[type]
   const total = items.reduce((s, it) => s + it.quantity * it.price, 0)
+  const totalQty = items.reduce((s, it) => s + it.quantity, 0)
+  const nextNumber = Math.max(1000, ...invoices.map((i) => i.number)) + 1
 
   // Suggestions for the customer / supplier field: registered customers + suppliers from earlier purchases
   const supplierNames = React.useMemo(() => [...new Set([...suppliers.map((s) => s.name), ...invoices.filter((i) => i.type === 'purchase' && i.partyName).map((i) => i.partyName as string)])], [invoices, suppliers])
@@ -50,15 +56,26 @@ function NewInvoiceScreen() {
     ? products.filter((p) => p.name.includes(productQ.trim()) || p.barcode.includes(productQ.trim())).slice(0, 8)
     : []
 
-  const addProduct = (id: string) => {
-    const p = products.find((x) => x.id === id)
-    if (!p) return
+  const addProductObj = (p: Product) => {
     setItems((l) =>
-      l.some((x) => x.productId === id)
-        ? l.map((x) => (x.productId === id ? { ...x, quantity: x.quantity + 1 } : x))
-        : [...l, { productId: id, name: p.name, quantity: 1, price: type === 'purchase' ? p.buyPrice : p.prices[0] }],
+      l.some((x) => x.productId === p.id)
+        ? l.map((x) => (x.productId === p.id ? { ...x, quantity: x.quantity + 1 } : x))
+        : [...l, { productId: p.id, name: p.name, quantity: 1, price: type === 'purchase' ? p.buyPrice : p.prices[0] }],
     )
     setProductQ('')
+  }
+  const addProduct = (id: string) => {
+    const p = products.find((x) => x.id === id)
+    if (p) addProductObj(p)
+  }
+  const onScanned = (code: string) => {
+    setScanOpen(false)
+    const p = products.find((x) => x.barcode === code)
+    if (p) addProductObj(p)
+    else {
+      setProductQ(code)
+      toast.warning('منتج غير مسجل بهذا الكودبار')
+    }
   }
   const patch = (id: string, f: Partial<InvoiceItem>) => setItems((l) => l.map((x) => (x.productId === id ? { ...x, ...f } : x)))
 
@@ -90,28 +107,38 @@ function NewInvoiceScreen() {
         <section className="flex flex-col gap-2">
           <h2 className="text-sm font-bold text-muted-foreground">{type === 'purchase' ? 'المورد أو العميل' : 'العميل أو المورد'}</h2>
           {party ? (
-            <div className="flex flex-col gap-2 rounded-2xl border bg-card p-4">
-              <div className="flex items-start gap-3">
-                <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-muted">
-                  <User className="size-5" />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-lg font-bold">{party.name}</p>
-                  <p className="num text-sm text-muted-foreground">{customer ? customer.phone || 'بدون هاتف' : 'مورد'}</p>
-                  {customer?.address && <p className="truncate text-sm text-muted-foreground">{customer.address}</p>}
+            <div className="grid grid-cols-2 gap-2">
+              {/* account card (compact) */}
+              <div className="flex min-w-0 flex-col gap-1.5 rounded-2xl border bg-card p-3">
+                <div className="flex items-start gap-1">
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-bold">{party.name}</p>
+                    <p className="num truncate text-xs text-muted-foreground">{customer ? customer.phone || 'بدون هاتف' : 'مورد'}</p>
+                  </div>
+                  <Button variant="ghost" size="icon" className="-me-1 -mt-1 size-8" aria-label="تغيير" onClick={() => { setParty(null); setPartyQ('') }}>
+                    <X className="size-4" />
+                  </Button>
                 </div>
-                <Button variant="ghost" size="icon" aria-label="تغيير" onClick={() => { setParty(null); setPartyQ('') }}>
-                  <X className="size-5" />
-                </Button>
+                <div className="rounded-lg bg-muted px-2.5 py-1.5">
+                  <p className="text-[11px] text-muted-foreground">
+                    {customer ? (balance > 0 ? 'عليه لك' : balance < 0 ? 'له عندك' : 'الحساب') : 'المتبقي له عليك'}
+                  </p>
+                  <p className={cn('num text-base font-extrabold', balance > 0 ? 'text-danger' : 'text-success')}>{formatMoney(Math.abs(balance))}</p>
+                </div>
               </div>
-              <div className="flex items-center justify-between rounded-xl bg-muted px-3 py-2.5">
-                <span className="text-sm text-muted-foreground">
-                  {customer ? (balance > 0 ? 'عليه لك' : balance < 0 ? 'له عندك' : 'الحساب') : 'المتبقي له عليك'}
-                </span>
-                <span className="flex items-center gap-2">
-                  <span className={cn('num text-xl font-extrabold', balance > 0 ? 'text-danger' : 'text-success')}>{formatMoney(Math.abs(balance))}</span>
-                  {customer && <Pill tone={debtTone(customer, balance).tone} className="text-xs">{debtTone(customer, balance).label}</Pill>}
-                </span>
+              {/* invoice info card */}
+              <div className="flex min-w-0 flex-col justify-between gap-1 rounded-2xl border bg-card p-3 text-sm">
+                <p className="truncate font-bold">{label}</p>
+                <dl className="grid grid-cols-[auto_1fr] gap-x-2 gap-y-0.5 text-xs">
+                  <dt className="text-muted-foreground">الرقم</dt>
+                  <dd className="num text-end font-semibold">{nextNumber}</dd>
+                  <dt className="text-muted-foreground">التاريخ</dt>
+                  <dd className="num text-end font-semibold">{formatDate(new Date().toISOString())}</dd>
+                  <dt className="text-muted-foreground">الأصناف</dt>
+                  <dd className="num text-end font-semibold">{items.length}</dd>
+                  <dt className="text-muted-foreground">الكمية</dt>
+                  <dd className="num text-end font-semibold">{totalQty}</dd>
+                </dl>
               </div>
             </div>
           ) : (
@@ -152,9 +179,17 @@ function NewInvoiceScreen() {
         {/* 2. Products: results appear with every typed character */}
         <section className="flex flex-col gap-2">
           <h2 className="text-sm font-bold text-muted-foreground">المنتجات</h2>
-          <div className="relative">
-            <Search className="pointer-events-none absolute start-3 top-1/2 size-5 -translate-y-1/2 text-muted-foreground" />
-            <Input value={productQ} onChange={(e) => setProductQ(e.target.value)} placeholder="اكتب اسم المنتج أو الباركود" className="h-12 ps-10 text-base" aria-label="بحث عن منتج" />
+          <div className="flex gap-2">
+            <div className="relative flex-1">
+              <Search className="pointer-events-none absolute start-3 top-1/2 size-5 -translate-y-1/2 text-muted-foreground" />
+              <Input value={productQ} onChange={(e) => setProductQ(e.target.value)} placeholder="اكتب اسم المنتج أو الباركود" className="h-12 ps-10 text-base" aria-label="بحث عن منتج" />
+            </div>
+            <Button variant="outline" className="size-12 rounded-xl" onClick={() => setScanOpen(true)} aria-label="قراءة الكودبار بالكاميرا">
+              <Camera className="size-6" />
+            </Button>
+            <Button className="size-12 rounded-xl" onClick={() => setNewProductOpen(true)} aria-label="إضافة منتج جديد">
+              <Plus className="size-6" />
+            </Button>
           </div>
           {productQ.trim() && (
             <ul className="divide-y overflow-hidden rounded-xl border bg-popover">
@@ -212,6 +247,9 @@ function NewInvoiceScreen() {
           <Check className="size-5" /> تأكيد
         </Button>
       </div>
+
+      <BarcodeScanner open={scanOpen} onOpenChange={setScanOpen} onDetected={onScanned} />
+      <ProductDialog value={newProductOpen ? 'new' : null} onClose={() => setNewProductOpen(false)} onSaved={addProductObj} />
 
       <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
         <DialogContent className="max-w-sm" showCloseButton={false}>

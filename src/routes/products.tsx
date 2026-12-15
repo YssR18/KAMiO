@@ -1,16 +1,17 @@
 import * as React from 'react'
 import { createFileRoute } from '@tanstack/react-router'
-import { Barcode, Camera, Package, Plus, Printer, Save, Search } from 'lucide-react'
+import { Camera, FolderPlus, Menu, Package, Plus, Printer, Search } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { BarcodeScanner } from '@/components/app/BarcodeScanner'
+import { CategoryDialog } from '@/components/app/CategoryDialog'
 import { LabelPrintDialog } from '@/components/app/LabelPrintDialog'
+import { ProductDialog } from '@/components/app/ProductDialog'
 import { EmptyState, Pill, Screen, ScreenHeader } from '@/components/app/Screen'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { formatMoney, generateBarcode } from '@/lib/format'
+import { formatNumber, isCurrencyVisible } from '@/lib/format'
 import { useStore } from '@/lib/store'
 import type { Product } from '@/lib/types'
 import { cn } from '@/lib/utils'
@@ -35,6 +36,8 @@ function ProductsScreen() {
   const [editing, setEditing] = React.useState<Product | 'new' | null>(null)
   const [scanOpen, setScanOpen] = React.useState(false)
   const [labels, setLabels] = React.useState<string[] | null>(null)
+  const [categoryOpen, setCategoryOpen] = React.useState(false)
+  const currencyOn = isCurrencyVisible()
 
   const list = products
     .filter((p) => source === 'all' || p.source === source)
@@ -58,14 +61,24 @@ function ProductsScreen() {
       <ScreenHeader
         title="المنتجات"
         actions={
-          <>
-            <Button size="icon-lg" variant="outline" className="rounded-xl" onClick={() => setLabels([])} aria-label="طباعة ملصقات الكود بار">
-              <Printer className="size-5" />
-            </Button>
-            <Button size="icon-lg" className="rounded-xl" onClick={() => setEditing('new')} aria-label="إضافة منتج">
-              <Plus className="size-6" />
-            </Button>
-          </>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button size="icon-lg" variant="outline" className="rounded-xl" aria-label="القائمة">
+                <Menu className="size-6" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="min-w-52">
+              <DropdownMenuItem className="h-11 text-base" onSelect={() => setEditing('new')}>
+                <Plus className="size-5" /> إضافة منتج
+              </DropdownMenuItem>
+              <DropdownMenuItem className="h-11 text-base" onSelect={() => setCategoryOpen(true)}>
+                <FolderPlus className="size-5" /> إضافة تصنيف
+              </DropdownMenuItem>
+              <DropdownMenuItem className="h-11 text-base" onSelect={() => setLabels([])}>
+                <Printer className="size-5" /> طباعة ملصقات الكود بار
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         }
       />
       <div className="flex flex-col gap-3 px-4 pt-3">
@@ -108,13 +121,19 @@ function ProductsScreen() {
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-bold">{p.name}</span>
-                      <span className="num block text-xs text-muted-foreground" dir="ltr">{p.barcode}</span>
+                      {/* the three sale prices on one line, small enough not to grow the card */}
+                      <span className="num mt-0.5 flex items-center gap-1.5 whitespace-nowrap text-xs font-semibold text-muted-foreground">
+                        {p.prices.map((price, i) => (
+                          <span key={i} className={cn('rounded-md bg-muted px-1.5 py-0.5', i === 0 && 'text-foreground')}>{formatNumber(price)}</span>
+                        ))}
+                        {currencyOn && <span className="text-[11px]">د.ج</span>}
+                      </span>
                     </span>
                     <span className="flex flex-col items-end gap-1">
-                      <span className="num font-extrabold">{formatMoney(p.prices[0])}</span>
                       <Pill tone={st.tone} className="text-xs">
                         <span className="num">{p.quantity}</span> {st.label}
                       </Pill>
+                      <span className="num block text-[11px] text-muted-foreground" dir="ltr">{p.barcode}</span>
                     </span>
                   </button>
                 </li>
@@ -125,133 +144,9 @@ function ProductsScreen() {
       </div>
 
       <ProductDialog value={editing} onClose={() => setEditing(null)} onPrintLabel={(id) => { setEditing(null); setLabels([id]) }} />
+      <CategoryDialog open={categoryOpen} onOpenChange={setCategoryOpen} />
       <LabelPrintDialog open={labels !== null} onOpenChange={(o) => !o && setLabels(null)} initialIds={labels ?? []} />
       <BarcodeScanner open={scanOpen} onOpenChange={setScanOpen} onDetected={onScanned} />
     </Screen>
-  )
-}
-
-function ProductDialog({ value, onClose, onPrintLabel }: { value: Product | 'new' | null; onClose: () => void; onPrintLabel: (id: string) => void }) {
-  const { saveProduct, products } = useStore()
-  const isNew = value === 'new'
-  const [form, setForm] = React.useState({ name: '', barcode: '', category: '', unit: 'قطعة', buyPrice: '', quantity: '', p1: '', p2: '', p3: '' })
-  const [scanOpen, setScanOpen] = React.useState(false)
-
-  React.useEffect(() => {
-    if (!value) return
-    if (value === 'new') setForm({ name: '', barcode: generateBarcode(products.map((p) => p.barcode)), category: '', unit: 'قطعة', buyPrice: '', quantity: '', p1: '', p2: '', p3: '' })
-    else
-      setForm({
-        name: value.name,
-        barcode: value.barcode,
-        category: value.category ?? '',
-        unit: value.unit,
-        buyPrice: String(value.buyPrice),
-        quantity: String(value.quantity),
-        p1: String(value.prices[0]),
-        p2: String(value.prices[1]),
-        p3: String(value.prices[2]),
-      })
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- the form is (re)filled only when the dialog's target changes
-  }, [value])
-
-  const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) => setForm((f) => ({ ...f, [k]: e.target.value }))
-  const n = (s: string) => Number(s.replace(',', '.')) || 0
-  const lowMargin = n(form.p1) > 0 && n(form.buyPrice) > 0 && n(form.p3 || form.p1) <= n(form.buyPrice)
-  const onScanned = React.useCallback((code: string) => {
-    setForm((f) => ({ ...f, barcode: code }))
-    setScanOpen(false)
-  }, [])
-
-  return (
-    <Dialog open={value !== null} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-[92dvh] max-w-md overflow-y-auto">
-        <DialogHeader>
-          <div className="mb-1 flex items-center justify-center gap-2 rounded-xl border-2 border-dashed py-3">
-            <Barcode className="size-6" />
-            <span className="num text-xl font-bold tracking-widest" dir="ltr">{form.barcode || '— — —'}</span>
-          </div>
-          <DialogTitle className="text-xl">{isNew ? 'منتج جديد' : form.name}</DialogTitle>
-          <DialogDescription>{isNew ? 'أدخل معلومات المنتج وأسعاره الثلاثة' : 'عدّل المعلومات ثم احفظ'}</DialogDescription>
-        </DialogHeader>
-        <form
-          className="flex flex-col gap-3"
-          onSubmit={(e) => {
-            e.preventDefault()
-            if (!form.name.trim()) return
-            saveProduct({
-              id: isNew || !value ? undefined : value.id,
-              name: form.name.trim(),
-              barcode: form.barcode.trim() || generateBarcode(products.map((p) => p.barcode)),
-              category: form.category.trim() || undefined,
-              unit: form.unit.trim() || 'قطعة',
-              buyPrice: n(form.buyPrice),
-              quantity: n(form.quantity),
-              prices: [n(form.p1), n(form.p2) || n(form.p1), n(form.p3) || n(form.p2) || n(form.p1)],
-              source: isNew || !value ? 'manual' : value.source,
-            })
-            toast.success(isNew ? 'تمت إضافة المنتج' : 'تم حفظ التعديلات')
-            onClose()
-          }}
-        >
-          <F label="اسم المنتج" id="pn">
-            <Input id="pn" value={form.name} onChange={set('name')} className="h-12 text-base" />
-          </F>
-          <div className="grid grid-cols-[1fr_auto] items-end gap-2">
-            <F label="رقم الكودبار" id="pb">
-              <Input id="pb" dir="ltr" inputMode="numeric" value={form.barcode} onChange={set('barcode')} className="num h-12 text-base" />
-            </F>
-            <Button type="button" variant="outline" className="size-12 rounded-xl" onClick={() => setScanOpen(true)} aria-label="مسح الكودبار">
-              <Camera className="size-5" />
-            </Button>
-          </div>
-          <div className="grid grid-cols-3 gap-2">
-            <F label="سعر الشراء" id="pbuy">
-              <Input id="pbuy" inputMode="decimal" value={form.buyPrice} onChange={set('buyPrice')} className="num h-12 text-base" />
-            </F>
-            <F label="الكمية" id="pq">
-              <Input id="pq" inputMode="decimal" value={form.quantity} onChange={set('quantity')} className="num h-12 text-base" />
-            </F>
-            <F label="التصنيف" id="pcat">
-              <Input id="pcat" list="product-categories" value={form.category} onChange={set('category')} placeholder="مثال: مشروبات" className="h-12 text-base" />
-              <datalist id="product-categories">
-                {[...new Set(products.map((p) => p.category?.trim()).filter((c): c is string => !!c))].map((c) => (
-                  <option key={c} value={c} />
-                ))}
-              </datalist>
-            </F>
-            <F label="الوحدة" id="pu">
-              <Input id="pu" value={form.unit} onChange={set('unit')} className="h-12 text-base" />
-            </F>
-          </div>
-          <div className="grid grid-cols-3 gap-2">
-            {(['p1', 'p2', 'p3'] as const).map((k, i) => (
-              <F key={k} label={`سعر البيع ${i + 1}`} id={k}>
-                <Input id={k} inputMode="decimal" value={form[k]} onChange={set(k)} className="num h-12 text-base font-bold" />
-              </F>
-            ))}
-          </div>
-          {lowMargin && <p className="rounded-xl bg-warning-soft px-3 py-2 text-sm font-semibold text-warning">تنبيه: أحد أسعار البيع لا يتجاوز سعر الشراء</p>}
-          <Button type="submit" disabled={!form.name.trim()} className="mt-1 h-14 text-lg font-bold">
-            <Save className="size-5" /> حفظ
-          </Button>
-          {!isNew && value && (
-            <Button type="button" variant="outline" className="h-12 text-base" onClick={() => onPrintLabel(value.id)}>
-              <Printer className="size-5" /> طباعة ملصق الكود بار
-            </Button>
-          )}
-        </form>
-        <BarcodeScanner open={scanOpen} onOpenChange={setScanOpen} onDetected={onScanned} />
-      </DialogContent>
-    </Dialog>
-  )
-}
-
-function F({ label, id, children }: { label: string; id: string; children: React.ReactNode }) {
-  return (
-    <div className="flex flex-col gap-1.5">
-      <Label htmlFor={id} className="text-sm text-muted-foreground">{label}</Label>
-      {children}
-    </div>
   )
 }

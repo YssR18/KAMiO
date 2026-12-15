@@ -27,6 +27,7 @@ export interface BackupFile {
   customers: Customer[]
   suppliers?: Supplier[]
   supplierEntries?: SupplierEntry[]
+  categories?: string[]
   invoices: Invoice[]
   entries: AccountEntry[]
   settings: Omit<AppSettings, 'pinHash' | 'pinSalt' | 'pinIsDefault'>
@@ -38,6 +39,8 @@ interface StoreValue {
   customers: Customer[]
   suppliers: Supplier[]
   supplierEntries: SupplierEntry[]
+  /** Product groups added by the user (product categories in use are suggested too) */
+  categories: string[]
   invoices: Invoice[]
   entries: AccountEntry[]
   settings: AppSettings
@@ -61,7 +64,8 @@ interface StoreValue {
   updateSupplier: (id: string, patch: Partial<Omit<Supplier, 'id' | 'createdAt'>>) => void
   updateCustomer: (id: string, patch: Partial<Omit<Customer, 'id' | 'createdAt'>>) => void
   addEntry: (e: Omit<AccountEntry, 'id' | 'date'>) => void
-  saveProduct: (p: Omit<Product, 'id'> & { id?: string }) => void
+  saveProduct: (p: Omit<Product, 'id'> & { id?: string }) => Product
+  addCategory: (name: string) => boolean
   saveInvoice: (inv: Omit<Invoice, 'id' | 'number' | 'date'> & { id?: string }) => Invoice
   deleteInvoice: (id: string) => void
   setEditingInvoice: (id: string | null) => void
@@ -88,6 +92,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [customers, setCustomers] = React.useState<Customer[]>([])
   const [suppliers, setSuppliers] = React.useState<Supplier[]>([])
   const [supplierEntries, setSupplierEntries] = React.useState<SupplierEntry[]>([])
+  const [categories, setCategories] = React.useState<string[]>([])
   const [invoices, setInvoices] = React.useState<Invoice[]>([])
   const [entries, setEntries] = React.useState<AccountEntry[]>([])
   const [settings, setSettings] = React.useState(fixtureSettings)
@@ -119,6 +124,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           setCustomers(data.customers ?? [])
           setSuppliers(data.suppliers ?? [])
           setSupplierEntries(data.supplierEntries ?? [])
+          setCategories(data.categories ?? [])
           setInvoices(data.invoices ?? [])
           setEntries(data.entries ?? [])
           next = { ...fixtureSettings, ...data.settings, printer: { ...fixtureSettings.printer, ...data.settings?.printer } }
@@ -152,7 +158,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const snapshotRef = React.useRef('')
   React.useEffect(() => {
     if (!loaded) return
-    const json = JSON.stringify({ products, customers, suppliers, supplierEntries, invoices, entries, settings })
+    const json = JSON.stringify({ products, customers, suppliers, supplierEntries, categories, invoices, entries, settings })
     snapshotRef.current = json
     try {
       writeLocal(json)
@@ -162,7 +168,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     // Second copy in a private file (Android app), debounced so rapid edits write once.
     const t = window.setTimeout(() => void writeMirror(json).catch(() => {}), 600)
     return () => window.clearTimeout(t)
-  }, [loaded, products, customers, suppliers, supplierEntries, invoices, entries, settings])
+  }, [loaded, products, customers, suppliers, supplierEntries, categories, invoices, entries, settings])
 
   // Automatic daily backup file (Android app), once data is loaded.
   const autoBackup = settings.autoBackup
@@ -215,6 +221,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       customers,
       suppliers,
       supplierEntries,
+      categories,
       invoices,
       entries,
       settings,
@@ -268,8 +275,16 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       updateCustomer: (id, patch) => setCustomers((cs) => cs.map((c) => (c.id === id ? { ...c, ...patch } : c))),
       addEntry: (e) => setEntries((es) => [{ ...e, id: uid(), date: new Date().toISOString() }, ...es]),
       saveProduct: (p) => {
+        const saved: Product = { ...p, id: p.id ?? uid() }
         if (p.id) setProducts((ps) => ps.map((x) => (x.id === p.id ? { ...x, ...p, id: x.id } : x)))
-        else setProducts((ps) => [{ ...p, id: uid() }, ...ps])
+        else setProducts((ps) => [saved, ...ps])
+        return saved
+      },
+      addCategory: (name) => {
+        const n = name.trim()
+        if (!n || categories.includes(n)) return false
+        setCategories((cs) => [...cs, n])
+        return true
       },
       saveInvoice: (inv) => {
         const existing = inv.id ? invoices.find((i) => i.id === inv.id) : undefined
@@ -306,6 +321,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           customers,
           suppliers,
           supplierEntries,
+          categories,
           invoices,
           entries,
           settings: rest,
@@ -316,12 +332,13 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         setCustomers(data.customers)
         setSuppliers(data.suppliers ?? [])
         setSupplierEntries(data.supplierEntries ?? [])
+        setCategories(data.categories ?? [])
         setInvoices(data.invoices)
         setEntries(data.entries)
         setSettings((s) => ({ ...s, ...data.settings }))
       },
     }
-  }, [user, loaded, products, customers, suppliers, supplierEntries, invoices, entries, settings, editingInvoiceId, applyStock])
+  }, [user, loaded, products, customers, suppliers, supplierEntries, categories, invoices, entries, settings, editingInvoiceId, applyStock])
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>
 }

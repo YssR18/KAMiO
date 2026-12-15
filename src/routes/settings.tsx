@@ -1,9 +1,8 @@
 import * as React from 'react'
 import { createFileRoute } from '@tanstack/react-router'
-import { Banknote, Barcode, Bluetooth, DatabaseBackup, Download, Fingerprint, KeyRound, Loader2, Moon, Printer, ShieldCheck, Trash2, Upload } from 'lucide-react'
+import { Banknote, Bluetooth, DatabaseBackup, Download, Fingerprint, KeyRound, Loader2, Moon, Printer, ShieldCheck, Trash2, Upload } from 'lucide-react'
 import { toast } from 'sonner'
 
-import { LabelPrintDialog } from '@/components/app/LabelPrintDialog'
 import { Screen, ScreenHeader } from '@/components/app/Screen'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
 import { Button } from '@/components/ui/button'
@@ -25,7 +24,6 @@ export const Route = createFileRoute('/settings')({
 
 function SettingsScreen() {
   const { settings, toggleDark, updateSettings } = useStore()
-  const [labelsOpen, setLabelsOpen] = React.useState(false)
 
   return (
     <Screen>
@@ -45,17 +43,6 @@ function SettingsScreen() {
           <Switch id="currency" checked={settings.showCurrency !== false} onCheckedChange={(v) => updateSettings({ showCurrency: v })} />
         </div>
 
-        <button
-          onClick={() => setLabelsOpen(true)}
-          className="flex w-full items-center gap-3 rounded-2xl border bg-card px-4 py-4 text-start"
-        >
-          <span className="flex size-10 items-center justify-center rounded-xl bg-muted [&_svg]:size-5"><Barcode /></span>
-          <span>
-            <span className="block text-base font-bold">طباعة ملصقات الكود بار</span>
-            <span className="block text-xs font-normal text-muted-foreground">اختر المنتجات وعدد الملصقات</span>
-          </span>
-        </button>
-
         <Accordion type="single" collapsible className="flex flex-col gap-3">
           <Section value="printer" icon={<Printer />} title="إعدادات الطابعة" hint={settings.printer.name || 'لا توجد طابعة مقترنة'}>
             <PrinterSettings />
@@ -74,7 +61,6 @@ function SettingsScreen() {
         </Accordion>
 
       </div>
-      <LabelPrintDialog open={labelsOpen} onOpenChange={setLabelsOpen} />
     </Screen>
   )
 }
