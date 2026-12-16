@@ -12,10 +12,10 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { debtTone, formatDate, formatDateTime, formatMoney, invoiceRemaining, invoiceTotal, invoiceTypeLabel } from '@/lib/format'
+import { debtTone, formatDateTime, formatMoney, invoiceRemaining, invoiceTotal, invoiceTypeLabel } from '@/lib/format'
 import { balanceSteps } from '@/lib/ledger'
-import { entryReceipt, type ReceiptLine } from '@/lib/receipt'
-import { printReceipt, reportPrint, shareOnWhatsApp } from '@/lib/share'
+import { entryReceipt, invoiceReceipt, type ReceiptLine } from '@/lib/receipt'
+import { printReceipt, reportPrint, shareLinesImage } from '@/lib/share'
 import { useStore } from '@/lib/store'
 import type { AccountEntry, Customer, Invoice } from '@/lib/types'
 import { cn } from '@/lib/utils'
@@ -48,12 +48,15 @@ function CustomerScreen() {
     ...entries.filter((e) => e.customerId === customer.id).map((entry) => ({ kind: 'entry' as const, date: entry.date, entry })),
   ].sort((a, b) => b.date.localeCompare(a.date))
 
+  /** Sends the voucher / invoice as a picture through the share sheet. */
   const shareTx = (tx: Tx) => {
-    const text =
+    const st = steps.get(tx.kind === 'invoice' ? `invoice:${tx.invoice.id}` : `entry:${tx.entry.id}`)
+    const lines =
       tx.kind === 'entry'
-        ? `*${settings.printer.shopName}*\n${tx.entry.kind === 'payment' ? 'سند قبض' : 'سند دين'}\nالعميل: ${customer.name}\nالمبلغ: ${formatMoney(tx.entry.amount)}\nالتاريخ: ${formatDate(tx.entry.date)}\nرصيد حسابك: ${formatMoney(balance)}`
-        : `*${settings.printer.shopName}*\n${invoiceTypeLabel[tx.invoice.type]} رقم ${tx.invoice.number}\nالإجمالي: ${formatMoney(invoiceTotal(tx.invoice))}\nالمدفوع: ${formatMoney(tx.invoice.paid)}\nرصيد حسابك: ${formatMoney(balance)}`
-    shareOnWhatsApp(text, customer.phone)
+        ? entryReceipt(tx.entry, customer, settings.printer, balance)
+        : invoiceReceipt(tx.invoice, customer, settings.printer, st ? { old: st.before, next: st.after } : undefined)
+    const title = tx.kind === 'entry' ? (tx.entry.kind === 'payment' ? 'سند قبض' : 'سند دين') : `${invoiceTypeLabel[tx.invoice.type]} رقم ${tx.invoice.number}`
+    void shareLinesImage(lines, settings.printer, title, 'sanad')
   }
 
   return (
@@ -192,7 +195,7 @@ function CustomerScreen() {
                   </Button>
                 )}
                 <div className="grid grid-cols-2 gap-2">
-                  <Button className="h-12 bg-success text-base text-white hover:bg-success/90" onClick={() => shareTx(selected)}>
+                  <Button className="h-12 bg-success text-base text-white hover:bg-success/90" onClick={() => void shareTx(selected)}>
                     <Share2 className="size-5" /> إرسال
                   </Button>
                   <Button

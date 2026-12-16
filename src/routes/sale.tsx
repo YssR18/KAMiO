@@ -33,7 +33,7 @@ import {
 import { Input } from '@/components/ui/input'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { formatDateTime, formatMoney, formatNumber, invoiceRemaining, invoiceTotal } from '@/lib/format'
-import { invoiceMessage, printInvoice, reportPrint, shareOnWhatsApp } from '@/lib/share'
+import { printInvoice, reportPrint, shareInvoiceImage } from '@/lib/share'
 import { useStore } from '@/lib/store'
 import type { Customer, Invoice, InvoiceItem, PriceLevel, Product } from '@/lib/types'
 import { cn } from '@/lib/utils'
@@ -697,7 +697,7 @@ function ConfirmSaleDialog({
   editing?: Invoice
   onFinished: () => void
 }) {
-  const { saveInvoice, customers, settings, customerBalance } = useStore()
+  const { saveInvoice, customers, settings } = useStore()
   const [paidInFull, setPaidInFull] = React.useState(true)
   const [discount, setDiscount] = React.useState('')
   const [paid, setPaid] = React.useState('')
@@ -774,11 +774,11 @@ function ConfirmSaleDialog({
               className="h-14 w-full bg-success text-lg font-bold text-white hover:bg-success/90"
               onClick={() => {
                 const c = customer ? customers.find((x) => x.id === customer.id) : undefined
-                shareOnWhatsApp(invoiceMessage(saved, settings.printer.shopName, c, c ? customerBalance(c.id) : undefined), c?.phone)
+                void shareInvoiceImage(saved, c ?? customer ?? undefined, settings.printer, customer ? { old: oldBalance, next: newBalance } : undefined)
                 onFinished()
               }}
             >
-              <Share2 className="size-5" /> مشاركة على واتساب
+              <Share2 className="size-5" /> إرسال كصورة
             </Button>
             <Button variant="outline" className="h-12 w-full text-base" onClick={onFinished}>
               إلغاء

@@ -12,7 +12,7 @@ import {
   invoiceTotal,
   invoiceTypeLabel,
 } from '@/lib/format'
-import { invoiceMessage, printInvoice, reportPrint, shareOnWhatsApp } from '@/lib/share'
+import { printInvoice, reportPrint, shareInvoiceImage } from '@/lib/share'
 import { useStore } from '@/lib/store'
 import type { Invoice } from '@/lib/types'
 
@@ -24,7 +24,7 @@ export function invoiceStatus(inv: Invoice) {
 }
 
 export function InvoiceDetailDialog({ invoice, onOpenChange }: { invoice: Invoice | null; onOpenChange: (open: boolean) => void }) {
-  const { customers, settings, customerBalance, setEditingInvoice } = useStore()
+  const { customers, settings, setEditingInvoice } = useStore()
   const navigate = useNavigate()
   const customer = invoice?.customerId ? customers.find((c) => c.id === invoice.customerId) : undefined
 
@@ -91,12 +91,7 @@ export function InvoiceDetailDialog({ invoice, onOpenChange }: { invoice: Invoic
             <div className="grid grid-cols-2 gap-2">
               <Button
                 className="h-12 bg-success text-base text-white hover:bg-success/90"
-                onClick={() =>
-                  shareOnWhatsApp(
-                    invoiceMessage(invoice, settings.printer.shopName, customer, customer ? customerBalance(customer.id) : undefined),
-                    customer?.phone,
-                  )
-                }
+                onClick={() => void shareInvoiceImage(invoice, customer, settings.printer)}
               >
                 <Share2 className="size-5" /> إرسال
               </Button>

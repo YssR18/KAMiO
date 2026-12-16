@@ -3,8 +3,22 @@ import { toast } from 'sonner'
 import { formatMoney, invoiceTotal, invoiceTypeLabel } from './format'
 import { openExternal } from './native'
 import { printLines, type PrintResult } from './printer'
-import { entryReceipt, invoiceReceipt, supplierEntryReceipt } from './receipt'
+import { entryReceipt, invoiceReceipt, supplierEntryReceipt, type ReceiptLine } from './receipt'
+import { receiptImage, shareReceiptImage } from './receiptImage'
 import type { AccountEntry, Customer, Invoice, PrinterSettings, Supplier, SupplierEntry } from './types'
+
+/** Sends a receipt as a picture through the share sheet; stays quiet when the person cancels. */
+export async function shareLinesImage(lines: ReceiptLine[], printer: PrinterSettings, title: string, prefix = 'receipt') {
+  try {
+    const note = await shareReceiptImage(await receiptImage(lines, printer), title, prefix)
+    if (note) toast.success(note)
+  } catch (e) {
+    if (!/cancel|abort/i.test(String((e as { message?: string })?.message ?? e))) toast.error('تعذر إرسال الصورة')
+  }
+}
+
+export const shareInvoiceImage = (inv: Invoice, customer: Customer | undefined, printer: PrinterSettings, balance?: { old: number; next: number }) =>
+  shareLinesImage(invoiceReceipt(inv, customer, printer, balance), printer, `${invoiceTypeLabel[inv.type]} رقم ${inv.number}`, 'invoice')
 
 export function printInvoice(inv: Invoice, customer: Customer | undefined, printer: PrinterSettings, balance?: { old: number; next: number }): Promise<PrintResult> {
   return printLines(invoiceReceipt(inv, customer, printer, balance), printer)

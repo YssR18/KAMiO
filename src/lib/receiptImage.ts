@@ -34,3 +34,22 @@ export async function saveReceiptImage(dataUrl: string, prefix = 'receipt'): Pro
     return 'اختر مكان الحفظ'
   }
 }
+
+/** Sends the picture through the phone's share sheet (WhatsApp, Telegram, Messages …); in a browser it shares the file or downloads it. */
+export async function shareReceiptImage(dataUrl: string, title: string, prefix = 'receipt'): Promise<string> {
+  const fileName = `${prefix}-${stamp()}.png`
+  if (isNative()) {
+    const { Filesystem, Directory } = await import('@capacitor/filesystem')
+    const { Share } = await import('@capacitor/share')
+    const { uri } = await Filesystem.writeFile({ path: fileName, directory: Directory.Cache, data: dataUrl.slice(dataUrl.indexOf(',') + 1) })
+    await Share.share({ title, dialogTitle: title, url: uri })
+    return ''
+  }
+  const blob = await (await fetch(dataUrl)).blob()
+  const file = new File([blob], fileName, { type: 'image/png' })
+  if (navigator.canShare?.({ files: [file] })) {
+    await navigator.share({ files: [file], title })
+    return ''
+  }
+  return saveReceiptImage(dataUrl, prefix)
+}
