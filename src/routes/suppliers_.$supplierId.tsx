@@ -6,11 +6,13 @@ import { toast } from 'sonner'
 import { EntryDialog } from '@/components/app/EntryDialog'
 import { InvoiceDetailDialog } from '@/components/app/InvoiceDetailDialog'
 import { ProfileCard } from '@/components/app/ProfileCard'
+import { ReceiptImageDialog } from '@/components/app/ReceiptImageDialog'
 import { EmptyState, Screen, ScreenHeader } from '@/components/app/Screen'
 import { SupplierDialog } from '@/components/app/Suppliers'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { formatDateTime, formatMoney, invoiceRemaining, invoiceTotal, invoiceTypeLabel } from '@/lib/format'
+import { supplierEntryReceipt, type ReceiptLine } from '@/lib/receipt'
 import { printSupplierReceipt, reportPrint } from '@/lib/share'
 import { useStore } from '@/lib/store'
 import type { Invoice, SupplierEntry } from '@/lib/types'
@@ -30,6 +32,7 @@ function SupplierScreen() {
   const [editOpen, setEditOpen] = React.useState(false)
   const [selected, setSelected] = React.useState<SupplierEntry | null>(null)
   const [openInvoice, setOpenInvoice] = React.useState<Invoice | null>(null)
+  const [voucher, setVoucher] = React.useState<ReceiptLine[] | null>(null)
 
   if (!supplier) return null
   const balance = supplierBalance(supplier.id)
@@ -118,13 +121,18 @@ function SupplierScreen() {
                 <dt className="text-muted-foreground">ملاحظة</dt>
                 <dd className="text-end">{selected.note || '—'}</dd>
               </dl>
-              <Button className="h-12 text-base" onClick={() => void reportPrint(printSupplierReceipt(selected, supplier, settings.printer, balance))}>
-                <Printer className="size-5" /> طباعة السند
+              <Button className="h-12 text-base" onClick={() => setVoucher(supplierEntryReceipt(selected, supplier, settings.printer, balance))}>
+                <ReceiptText className="size-5" /> السند
+              </Button>
+              <Button variant="outline" className="h-12 text-base" onClick={() => void reportPrint(printSupplierReceipt(selected, supplier, settings.printer, balance))}>
+                <Printer className="size-5" /> طباعة
               </Button>
             </>
           )}
         </DialogContent>
       </Dialog>
+
+      <ReceiptImageDialog lines={voucher} title={selected?.kind === 'payment' ? 'سند دفع للمورد' : 'سند دين للمورد'} onClose={() => setVoucher(null)} />
 
       <InvoiceDetailDialog invoice={openInvoice} onOpenChange={(o) => !o && setOpenInvoice(null)} />
 

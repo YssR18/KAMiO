@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 import { EntryDialog } from '@/components/app/EntryDialog'
 import { InvoiceDetailDialog } from '@/components/app/InvoiceDetailDialog'
 import { ProfileCard } from '@/components/app/ProfileCard'
+import { ReceiptImageDialog } from '@/components/app/ReceiptImageDialog'
 import { EmptyState, Pill, Screen, ScreenHeader } from '@/components/app/Screen'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -13,6 +14,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { debtTone, formatDate, formatDateTime, formatMoney, invoiceRemaining, invoiceTotal, invoiceTypeLabel } from '@/lib/format'
 import { balanceSteps } from '@/lib/ledger'
+import { entryReceipt, type ReceiptLine } from '@/lib/receipt'
 import { printReceipt, reportPrint, shareOnWhatsApp } from '@/lib/share'
 import { useStore } from '@/lib/store'
 import type { AccountEntry, Customer, Invoice } from '@/lib/types'
@@ -32,6 +34,7 @@ function CustomerScreen() {
   const [selected, setSelected] = React.useState<Tx | null>(null)
   const [openInvoice, setOpenInvoice] = React.useState<Invoice | null>(null)
   const [editOpen, setEditOpen] = React.useState(false)
+  const [voucher, setVoucher] = React.useState<ReceiptLine[] | null>(null)
 
   // Not found yet while saved data is still loading
   if (!customer) return null
@@ -184,7 +187,7 @@ function CustomerScreen() {
                     <FileText className="size-5" /> فتح الفاتورة
                   </Button>
                 ) : (
-                  <Button className="h-12 text-base" onClick={() => void reportPrint(printReceipt(selected.entry, customer, settings.printer, balance))}>
+                  <Button className="h-12 text-base" onClick={() => setVoucher(entryReceipt(selected.entry, customer, settings.printer, balance))}>
                     <ReceiptText className="size-5" /> السند
                   </Button>
                 )}
@@ -208,6 +211,8 @@ function CustomerScreen() {
           )}
         </DialogContent>
       </Dialog>
+
+      <ReceiptImageDialog lines={voucher} title={selected?.kind === 'entry' && selected.entry.kind === 'payment' ? 'سند قبض' : 'سند دين'} onClose={() => setVoucher(null)} />
 
       <EditCustomerDialog
         key={customer.id + String(editOpen)}
