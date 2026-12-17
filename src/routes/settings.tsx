@@ -12,7 +12,7 @@ import { Switch } from '@/components/ui/switch'
 import { formatDateTime } from '@/lib/format'
 import { biometricAuthenticate, biometricAvailable } from '@/lib/biometric'
 import { isNative } from '@/lib/native'
-import { findPrinters, type FoundPrinter } from '@/lib/printer'
+import { bluetoothStatus, openBluetoothSettings, pairedPrinters, scanNearby, sortPrinters, stopScan, type FoundPrinter } from '@/lib/printer'
 import { printInvoice, reportPrint } from '@/lib/share'
 import { shareTextFile } from '@/lib/storage'
 import { type BackupFile, useStore } from '@/lib/store'
@@ -87,18 +87,51 @@ function PrinterSettings() {
   const p = settings.printer
   const set = (patch: Partial<typeof p>) => updateSettings({ printer: { ...p, ...patch } })
   const native = isNative()
-  const [busy, setBusy] = React.useState(false)
   const [found, setFound] = React.useState<FoundPrinter[] | null>(null)
+  /** 'paired' = reading the phone's paired devices, 'nearby' = scanning for new ones */
+  const [phase, setPhase] = React.useState<'idle' | 'paired' | 'nearby'>('idle')
+  const [hint, setHint] = React.useState('')
+  const run = React.useRef(0)
+  const busy = phase !== 'idle'
+
+  const add = (list: FoundPrinter[]) =>
+    setFound((prev) => {
+      const map = new Map((prev ?? []).map((d) => [d.address, d]))
+      for (const d of list) map.set(d.address, { ...map.get(d.address), ...d, paired: map.get(d.address)?.paired || d.paired })
+      return sortPrinters([...map.values()])
+    })
+
   const search = async () => {
-    setBusy(true)
+    const id = ++run.current
+    setHint('')
+    setFound([])
+    setPhase('paired')
     try {
-      setFound(await findPrinters())
-    } catch {
-      toast.error('تعذر البحث. اسمح بصلاحية البلوتوث وشغّله')
+      // 1) paired devices appear at once, 2) nearby devices are added one by one while the scan runs
+      add(await pairedPrinters())
+      if (run.current !== id) return
+      setPhase('nearby')
+      await scanNearby((d) => run.current === id && add([d]))
+      if (run.current !== id) return
+      const st = await bluetoothStatus().catch(() => null)
+      if (st && st.sdk < 31 && !st.locationOn) setHint('شغّل الموقع (GPS) من الهاتف ليتمكن أندرويد من البحث عن الأجهزة القريبة، أو اقترن بالطابعة من إعدادات البلوتوث.')
+    } catch (e) {
+      if (run.current !== id) return
+      const text = String((e as { message?: string })?.message ?? e)
+      if (/permission/i.test(text)) setHint('لم تُمنح صلاحية «الأجهزة القريبة». افتح إعدادات الهاتف ← التطبيقات ← KAMiO ← الأذونات وفعّلها، ثم أعد البحث.')
+      else if (/disabled|not enabled/i.test(text)) setHint('البلوتوث مغلق. شغّله من الهاتف ثم اضغط بحث.')
+      else if (/timeout/i.test(text)) setHint('انتهت مهلة البحث. تأكد أن البلوتوث يعمل وأعد المحاولة.')
+      else setHint('تعذر البحث عن الأجهزة القريبة. إن كانت طابعتك مقترنة فهي في القائمة أعلاه، وإلا اقترنها من إعدادات البلوتوث.')
     } finally {
-      setBusy(false)
+      if (run.current === id) setPhase('idle')
     }
   }
+  const stop = () => {
+    run.current++
+    void stopScan()
+    setPhase('idle')
+  }
+  React.useEffect(() => () => void stopScan(), [])
 
   return (
     <>
@@ -113,8 +146,8 @@ function PrinterSettings() {
           </Button>
         )}
         {native ? (
-          <Button variant="outline" onClick={search} disabled={busy}>
-            {busy ? <Loader2 className="size-5 animate-spin" /> : <Bluetooth className="size-5" />} بحث
+          <Button variant="outline" onClick={busy ? stop : search}>
+            {busy ? <Loader2 className="size-5 animate-spin" /> : <Bluetooth className="size-5" />} {busy ? 'إيقاف' : 'بحث'}
           </Button>
         ) : (
           <Button
@@ -130,28 +163,41 @@ function PrinterSettings() {
       </div>
       {native && (
         <div className="flex flex-col gap-2">
-          {found && found.length === 0 && (
+          {phase === 'paired' && <p className="text-sm text-muted-foreground">جارٍ قراءة الأجهزة المقترنة...</p>}
+          {phase === 'nearby' && (
+            <p className="flex items-center gap-2 text-sm text-muted-foreground">
+              <Loader2 className="size-4 animate-spin" /> جارٍ البحث عن أجهزة قريبة، ويمكنك اختيار طابعة من القائمة الآن
+            </p>
+          )}
+          {hint && <p className="rounded-xl bg-warning-soft px-3 py-2.5 text-sm font-medium text-warning">{hint}</p>}
+          {found && found.length === 0 && phase === 'idle' && !hint && (
             <p className="rounded-xl bg-warning-soft px-3 py-2.5 text-sm font-medium text-warning">
-              لم يظهر أي جهاز. شغّل الطابعة وقرّبها من الهاتف، ثم أعد البحث. إن لم تظهر، اقترنها أولاً من إعدادات البلوتوث في الهاتف (الرمز غالباً 0000 أو 1234).
+              لم يظهر أي جهاز. شغّل الطابعة وقرّبها من الهاتف ثم أعد البحث. إن لم تظهر، اقترنها أولاً من إعدادات البلوتوث في الهاتف (الرمز غالباً 0000 أو 1234).
             </p>
           )}
           {found?.map((d) => (
             <button
               key={d.address}
               onClick={() => {
+                stop()
                 set({ name: d.name, address: d.address })
                 setFound(null)
+                setHint('')
                 toast.success(`تم اختيار ${d.name}`)
               }}
               className="flex h-12 items-center justify-between rounded-xl border px-3 text-start font-semibold"
             >
               <span>
                 {d.name}
+                {d.likely && <span className="ms-2 rounded-full bg-primary px-2 py-0.5 text-xs font-bold text-primary-foreground">طابعة</span>}
                 {d.paired && <span className="ms-2 rounded-full bg-success-soft px-2 py-0.5 text-xs font-bold text-success">مقترن</span>}
               </span>
               <span dir="ltr" className="num text-xs text-muted-foreground">{d.address}</span>
             </button>
           ))}
+          <Button variant="ghost" className="h-11 justify-start text-sm" onClick={() => void openBluetoothSettings()}>
+            <Bluetooth className="size-4" /> فتح إعدادات بلوتوث الهاتف (للاقتران بالطابعة)
+          </Button>
         </div>
       )}
       <div className="flex flex-col gap-2">

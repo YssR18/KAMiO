@@ -36,7 +36,14 @@
     <uses-permission android:name="android.permission.CAMERA" />
     <!-- Fingerprint login -->
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
-    <!-- Bluetooth thermal printer (Android 12+ runtime permissions are requested by the printer plugin) -->
+    <!-- Bluetooth thermal printer: classic permissions up to Android 11, "nearby devices" permissions from Android 12 -->
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <!-- Printers are found by name, never used to work out where the phone is, so no location permission is needed on Android 12+ -->
+    <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" />
+    <!-- Up to Android 11 Bluetooth scanning needs the location permission -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" android:maxSdkVersion="30" />
 
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />

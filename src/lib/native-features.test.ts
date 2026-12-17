@@ -6,6 +6,7 @@ import { checkPin, makePinRecord } from './pin'
 import { isValidEan13 } from './barcode'
 import { entryReceipt, invoiceReceipt, labelReceipt, receiptHtml } from './receipt'
 import { fixtureSettings } from './fixtures'
+import { sortPrinters } from './printer'
 
 describe('PIN hashing', () => {
   it('accepts the right PIN and rejects a wrong one, never storing the PIN', async () => {
@@ -79,5 +80,16 @@ describe('currency switch and labels', () => {
     expect(isValidEan13('4006381333931')).toBe(true)
     expect(isValidEan13('4006381333932')).toBe(false)
     expect(isValidEan13('abc')).toBe(false)
+  })
+})
+
+describe('printer list order', () => {
+  it('lists printers first, then other paired devices, then the rest', () => {
+    const sorted = sortPrinters([
+      { name: 'Speaker', address: '3', paired: false },
+      { name: 'Phone', address: '2', paired: true },
+      { name: 'MTP-II', address: '1', paired: true, likely: true },
+    ])
+    expect(sorted.map((d) => d.address)).toEqual(['1', '2', '3'])
   })
 })

@@ -11,38 +11,114 @@ export interface FoundPrinter {
   address: string
   /** Already paired in the phone's Bluetooth settings */
   paired?: boolean
+  /** Looks like a printer (by Bluetooth class or name), so it is listed first */
+  likely?: boolean
 }
 
-/** Small native plugin (android/.../PairedDevicesPlugin.java): the Bluetooth plugin we use can only scan, it cannot list paired devices. */
-const PairedDevices = registerPlugin<{ list(): Promise<{ devices: { name?: string; address: string }[] }> }>('PairedDevices')
+interface RawDevice {
+  name?: string
+  address: string
+  /** Bluetooth major device class (0x600 = imaging / printer) */
+  deviceClass?: number
+}
+
+interface BluetoothStatus {
+  supported: boolean
+  enabled: boolean
+  granted: boolean
+  locationOn: boolean
+  sdk: number
+}
+
+/**
+ * Small native plugin (android/.../PairedDevicesPlugin.java). The serial plugin we print with can only scan, and its
+ * scan never answers on Android 12+ when the scan permission was not granted first, so listing, scanning and the
+ * permissions are done here instead.
+ */
+const Bluetooth = registerPlugin<{
+  status(): Promise<BluetoothStatus>
+  list(): Promise<{ devices: RawDevice[] }>
+  discover(options?: { duration?: number }): Promise<{ devices: RawDevice[]; error?: 'disabled' | 'unsupported' | 'failed' }>
+  stopDiscovery(): Promise<void>
+  openSettings(): Promise<void>
+  addListener(event: 'found', cb: (d: RawDevice) => void): Promise<{ remove(): Promise<void> }>
+}>('PairedDevices')
 
 export type PrintResult = { ok: true } | { ok: false; reason: 'no-printer' | 'bluetooth-off' | 'blocked' | 'failed'; message: string }
+
+/** No native call may keep the screen waiting for ever: after `ms` the promise fails and the caller can carry on. */
+function withTimeout<T>(p: Promise<T>, ms: number, what: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error(`timeout: ${what}`)), ms)
+    p.then(
+      (v) => {
+        clearTimeout(t)
+        resolve(v)
+      },
+      (e) => {
+        clearTimeout(t)
+        reject(e)
+      },
+    )
+  })
+}
 
 async function serial() {
   const { BluetoothSerial } = await import('@e-is/capacitor-bluetooth-serial')
   return BluetoothSerial
 }
 
-/** Lists the phone's paired devices first, then adds any other device found nearby (the printer must be switched on). */
-export async function findPrinters(): Promise<FoundPrinter[]> {
-  const bt = await serial()
-  const state = await bt.isEnabled()
-  if (!state.enabled) await bt.enable()
-  const seen = new Map<string, FoundPrinter>()
+const PRINTER_NAME = /print|pos|mtp|rpp|pt-?\d|xp-|gprinter|zj-?|jk|mhp|btp|thermal|receipt|hm-|spp|bluetooth printer/i
+const toPrinter = (d: RawDevice, paired: boolean): FoundPrinter => ({
+  name: d.name || d.address,
+  address: d.address,
+  paired,
+  likely: d.deviceClass === 0x600 || PRINTER_NAME.test(d.name ?? ''),
+})
+
+/** Printers first, then paired devices, then the rest. */
+export const sortPrinters = (list: FoundPrinter[]) =>
+  [...list].sort((a, b) => Number(!!b.likely) - Number(!!a.likely) || Number(!!b.paired) - Number(!!a.paired) || a.name.localeCompare(b.name))
+
+export const bluetoothStatus = () => withTimeout(Bluetooth.status(), 5000, 'status')
+export const openBluetoothSettings = () => Bluetooth.openSettings().catch(() => {})
+
+/** Switches Bluetooth on when it is off (Android 13+ does not allow apps to do it: the person must). */
+async function ensureEnabled() {
+  const st = await bluetoothStatus()
+  if (!st.supported) throw new Error('Bluetooth not supported')
+  if (st.enabled) return st
   try {
-    const { devices } = await PairedDevices.list()
-    for (const d of devices) if (d.address) seen.set(d.address, { name: d.name || d.address, address: d.address, paired: true })
+    await withTimeout((await serial()).enable(), 15000, 'enable')
   } catch {
-    // no permission or no support: fall back to scanning only
+    // the check below reports it
   }
-  try {
-    const { devices } = await bt.scan()
-    for (const d of devices) if (d.address && !seen.has(d.address)) seen.set(d.address, { name: d.name || d.address, address: d.address })
-  } catch (e) {
-    if (seen.size === 0) throw e
-  }
-  return [...seen.values()]
+  const after = await bluetoothStatus()
+  if (!after.enabled) throw new Error('Bluetooth disabled')
+  return after
 }
+
+/** The phone's paired devices. Asks for the Bluetooth permission the first time. */
+export async function pairedPrinters(): Promise<FoundPrinter[]> {
+  await ensureEnabled()
+  const { devices } = await withTimeout(Bluetooth.list(), 60000, 'list') // the permission dialog may stay open a while
+  return sortPrinters(devices.filter((d) => d.address).map((d) => toPrinter(d, true)))
+}
+
+/** Looks for other devices nearby (the printer must be switched on). Every device is reported as soon as it is found; always ends. */
+export async function scanNearby(onFound: (d: FoundPrinter) => void, seconds = 10): Promise<void> {
+  await ensureEnabled()
+  const handle = await Bluetooth.addListener('found', (d) => d.address && onFound(toPrinter(d, false)))
+  try {
+    const r = await withTimeout(Bluetooth.discover({ duration: seconds * 1000 }), (seconds + 70) * 1000, 'discover')
+    for (const d of r.devices) if (d.address) onFound(toPrinter(d, false))
+    if (r.error === 'failed') throw new Error('scan failed')
+  } finally {
+    void handle.remove()
+  }
+}
+
+export const stopScan = () => Bluetooth.stopDiscovery().catch(() => {})
 
 /** Prints go through one queue: two jobs sent to the same printer at once would both fail. */
 let queue: Promise<unknown> = Promise.resolve()
@@ -54,22 +130,22 @@ const enqueue = <T>(job: () => Promise<T>): Promise<T> => {
 
 async function sendToPrinter(address: string, bytes: number[]) {
   const bt = await serial()
-  const state = await bt.isEnabled()
-  if (!state.enabled) await bt.enable()
+  await ensureEnabled()
+  // Every step has a time limit: a printer that does not answer must not freeze the print queue.
   try {
-    await bt.connect({ address })
+    await withTimeout(bt.connect({ address }), 20000, 'connect')
   } catch {
-    await bt.connectInsecure({ address })
+    await withTimeout(bt.connectInsecure({ address }), 20000, 'connect')
   }
   try {
     const CHUNK = 512
     for (let i = 0; i < bytes.length; i += CHUNK) {
-      await bt.write({ address, value: bytes.slice(i, i + CHUNK) })
+      await withTimeout(bt.write({ address, value: bytes.slice(i, i + CHUNK) }), 15000, 'write')
       await sleep(25)
     }
     await sleep(600) // let the printer drain its buffer before the link closes
   } finally {
-    await bt.disconnect({ address }).catch(() => {})
+    await withTimeout(bt.disconnect({ address }), 4000, 'disconnect').catch(() => {})
   }
 }
 
@@ -94,6 +170,7 @@ function failure(e: unknown): PrintResult {
   const text = String((e as { message?: string })?.message ?? e)
   if (/permission/i.test(text)) return { ok: false, reason: 'blocked', message: 'اسمح للتطبيق بصلاحية البلوتوث من إعدادات الهاتف' }
   if (/disabled|not enabled|off/i.test(text)) return { ok: false, reason: 'bluetooth-off', message: 'شغّل البلوتوث ثم أعد المحاولة' }
+  if (/timeout/i.test(text)) return { ok: false, reason: 'failed', message: 'الطابعة لا تستجيب، تأكد أنها مفتوحة وقريبة ثم أعد المحاولة' }
   return { ok: false, reason: 'failed', message: 'تعذرت الطباعة، تأكد أن الطابعة مفتوحة وقريبة' }
 }
 
