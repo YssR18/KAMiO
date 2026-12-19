@@ -66,6 +66,16 @@ describe('receipts', () => {
     expect(html).toContain('&lt;b&gt;')
     expect(html).not.toContain('<b>')
   })
+  it('lays items out as a table: name, quantity, price, total, with the invoice number as a barcode at the bottom', () => {
+    const lines = invoiceReceipt(inv, undefined, printer)
+    const cols = lines.filter((l) => l.t === 'cols') as { t: 'cols'; cells: string[]; head?: boolean }[]
+    expect(cols[0]).toMatchObject({ head: true, cells: ['المنتج', 'الكمية', 'السعر', 'المجموع'] })
+    expect(cols[1].cells).toEqual(['سكر <b>', '2', '100', '200'])
+    expect(lines.at(-1)).toMatchObject({ t: 'barcode', code: '5' })
+    const html = receiptHtml(lines)
+    expect(html).toContain('<table class="t">')
+    expect(html.match(/<td class="n">/g)).toHaveLength(6)
+  })
   it('builds a payment voucher', () => {
     const lines = entryReceipt({ id: 'e', customerId: 'c', kind: 'payment', amount: 10, note: 'x', date: new Date().toISOString() }, { id: 'c', name: 'أحمد', phone: '', address: '', canBorrow: true, openingBalance: 0, createdAt: '' }, printer, 0)
     expect(lines[1]).toEqual({ t: 'center', text: 'سند قبض' })

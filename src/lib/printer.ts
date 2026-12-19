@@ -145,6 +145,7 @@ function printViaBrowser(lines: ReceiptLine[], printer: PrinterSettings): PrintR
   h1 { font-size: 16px; text-align: center; margin: 4px 0; }
   .c { text-align: center; } table { width: 100%; border-collapse: collapse; }
   td { padding: 2px 0; text-align: right; } td + td { text-align: left; } .b td { font-weight: bold; }
+  table.t { table-layout: fixed; } .t td { word-break: break-word; } .t td.n { width: 17%; text-align: center; }
   hr { border: 0; border-top: 1px dashed #000; }
 </style></head><body>${receiptHtml(lines)}
 <script>window.onload=function(){window.print();setTimeout(function(){window.close()},300)}</script></body></html>`)

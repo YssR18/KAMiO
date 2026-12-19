@@ -1,15 +1,16 @@
 /** A receipt as a list of lines. The same list is drawn as HTML (browser) or as a bitmap (thermal printer). */
 import { drawBarcode } from './barcode'
-import { formatDateTime, formatMoney as money, invoiceSubtotal, invoiceTotal, invoiceTypeLabel } from './format'
+import { formatDateTime, formatMoney as money, formatNumber, invoiceSubtotal, invoiceTotal, invoiceTypeLabel } from './format'
 import type { AccountEntry, Customer, Invoice, PrinterSettings, Product, Supplier, SupplierEntry } from './types'
 
 export type ReceiptLine =
   | { t: 'title'; text: string }
   | { t: 'center'; text: string; bold?: boolean }
-  | { t: 'barcode'; code: string }
+  | { t: 'barcode'; code: string; height?: number }
   | { t: 'text'; text: string }
   | { t: 'row'; label: string; value: string; bold?: boolean }
-  | { t: 'item'; name: string; detail: string; value: string }
+  /** One table row: product name, quantity, unit price, total (right to left). `head` marks the heading row. */
+  | { t: 'cols'; cells: [string, string, string, string]; head?: boolean }
   | { t: 'rule' }
 
 const moneyFor = (printer: PrinterSettings) => (n: number) => money(n, printer.showCurrency !== false)
@@ -29,8 +30,10 @@ export function invoiceReceipt(
   if (customer) lines.push({ t: 'text', text: `العميل: ${customer.name}` })
   else if (inv.partyName) lines.push({ t: 'text', text: `المورد: ${inv.partyName}` })
   lines.push({ t: 'rule' })
+  lines.push({ t: 'cols', head: true, cells: ['المنتج', 'الكمية', 'السعر', 'المجموع'] })
+  lines.push({ t: 'rule' })
   for (const it of inv.items) {
-    lines.push({ t: 'item', name: it.name, detail: `${it.quantity} × ${it.price}`, value: formatMoney(it.quantity * it.price) })
+    lines.push({ t: 'cols', cells: [it.name, formatNumber(it.quantity), formatNumber(it.price), formatNumber(it.quantity * it.price)] })
   }
   lines.push({ t: 'rule' })
   lines.push({ t: 'row', label: 'الإجمالي', value: formatMoney(invoiceSubtotal(inv)) })
@@ -42,6 +45,8 @@ export function invoiceReceipt(
     lines.push({ t: 'row', label: 'الحساب الجديد', value: formatMoney(balance.next), bold: true })
   }
   lines.push({ t: 'rule' }, { t: 'center', text: printer.footer })
+  // The invoice number as a barcode: scanning it in the invoices screen opens the invoice (edit / return).
+  lines.push({ t: 'barcode', code: String(inv.number), height: 80 })
   return lines
 }
 
@@ -91,9 +96,9 @@ export function labelReceipt(product: Product, printer: PrinterSettings, level: 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!)
 
 /** PNG data-URL image of a barcode for the browser print dialog (browser only). */
-function barcodeImg(code: string) {
+function barcodeImg(code: string, height?: number) {
   if (typeof document === 'undefined') return ''
-  const c = drawBarcode(code, 300)
+  const c = drawBarcode(code, 300, height)
   return c ? `<img src="${c.toDataURL('image/png')}" style="max-width:100%">` : esc(code)
 }
 
@@ -101,18 +106,25 @@ function barcodeImg(code: string) {
 export function receiptHtml(lines: ReceiptLine[]) {
   const out: string[] = []
   let rows: string[] = []
+  let cols = false
   const flush = () => {
-    if (rows.length) out.push(`<table>${rows.join('')}</table>`)
+    if (rows.length) out.push(`<table${cols ? ' class="t"' : ''}>${rows.join('')}</table>`)
     rows = []
+    cols = false
   }
   for (const l of lines) {
+    if (l.t !== 'cols' && cols) flush()
     if (l.t === 'row') rows.push(`<tr${l.bold ? ' class="b"' : ''}><td>${esc(l.label)}</td><td>${esc(l.value)}</td></tr>`)
-    else if (l.t === 'item') rows.push(`<tr><td>${esc(l.name)}<br>${esc(l.detail)}</td><td>${esc(l.value)}</td></tr>`)
-    else {
+    else if (l.t === 'cols') {
+      if (!cols) flush()
+      cols = true
+      const [name, ...rest] = l.cells
+      rows.push(`<tr${l.head ? ' class="b"' : ''}><td>${esc(name)}</td>${rest.map((c) => `<td class="n">${esc(c)}</td>`).join('')}</tr>`)
+    } else {
       flush()
       if (l.t === 'title') out.push(`<h1>${esc(l.text)}</h1>`)
       else if (l.t === 'center') out.push(`<p class="c">${l.bold ? '<b>' : ''}${esc(l.text)}${l.bold ? '</b>' : ''}</p>`)
-      else if (l.t === 'barcode') out.push(`<p class="c">${barcodeImg(l.code)}</p>`)
+      else if (l.t === 'barcode') out.push(`<p class="c">${barcodeImg(l.code, l.height)}</p>`)
       else if (l.t === 'text') out.push(`<p>${esc(l.text)}</p>`)
       else out.push('<hr>')
     }

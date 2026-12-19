@@ -1,7 +1,9 @@
 import * as React from 'react'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { ClipboardList, FileText, ListFilter, Plus, Search, ShoppingCart, Truck } from 'lucide-react'
+import { Camera, ClipboardList, FileText, ListFilter, Plus, Search, ShoppingCart, Truck } from 'lucide-react'
+import { toast } from 'sonner'
 
+import { BarcodeScanner } from '@/components/app/BarcodeScanner'
 import { InvoiceDetailDialog, invoiceStatus } from '@/components/app/InvoiceDetailDialog'
 import { EmptyState, Pill, Screen, ScreenHeader } from '@/components/app/Screen'
 import { Button } from '@/components/ui/button'
@@ -48,12 +50,33 @@ function InvoicesScreen() {
   const [q, setQ] = React.useState('')
   const [fabOpen, setFabOpen] = React.useState(false)
   const [open, setOpen] = React.useState<Invoice | null>(null)
+  const [scanOpen, setScanOpen] = React.useState(false)
 
   const partyName = (inv: Invoice) => customers.find((c) => c.id === inv.customerId)?.name ?? inv.partyName ?? 'زبون عابر'
   const [filterOpen, setFilterOpen] = React.useState(false)
   const list = invoices
     .filter((i) => matchFilter(i, filter))
     .filter((i) => !q.trim() || String(i.number).includes(q.trim()) || partyName(i).includes(q.trim()))
+
+  /** The barcode printed on every invoice holds its number: open that invoice at once (edit / return). */
+  const byNumber = React.useCallback(
+    (code: string) => (/^\d+$/.test(code.trim()) ? invoices.find((i) => i.number === Number(code.trim())) : undefined),
+    [invoices],
+  )
+  const openByCode = React.useCallback(
+    (code: string) => {
+      const found = byNumber(code)
+      if (found) {
+        setQ('')
+        setFilter('all')
+        setOpen(found)
+      } else {
+        setQ(code.trim())
+        toast.warning('لا توجد فاتورة بهذا الرقم')
+      }
+    },
+    [byNumber],
+  )
 
   return (
     <Screen>
@@ -62,8 +85,24 @@ function InvoicesScreen() {
         <div className="flex items-center gap-2">
           <div className="relative flex-1">
             <Search className="pointer-events-none absolute start-3 top-1/2 size-5 -translate-y-1/2 text-muted-foreground" />
-            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="بحث برقم الفاتورة أو الاسم" className="h-12 ps-10 text-base" aria-label="بحث في الفواتير" />
+            <Input
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              onKeyDown={(e) => {
+                // a USB / Bluetooth barcode scanner types the number and presses Enter
+                if (e.key === 'Enter' && byNumber(q)) {
+                  e.preventDefault()
+                  openByCode(q)
+                }
+              }}
+              placeholder="بحث برقم الفاتورة أو الاسم"
+              className="h-12 ps-10 text-base"
+              aria-label="بحث في الفواتير"
+            />
           </div>
+          <Button variant="outline" className="size-12 shrink-0 rounded-xl" onClick={() => setScanOpen(true)} aria-label="مسح باركود الفاتورة">
+            <Camera className="size-6" />
+          </Button>
           <DropdownMenu dir="rtl" open={filterOpen} onOpenChange={setFilterOpen}>
             <DropdownMenuTrigger asChild>
               <Button
@@ -161,6 +200,14 @@ function InvoicesScreen() {
       {fabOpen && <div className="fixed inset-0 z-20 bg-background/60 backdrop-blur-[1px]" onClick={() => setFabOpen(false)} aria-hidden />}
 
       <InvoiceDetailDialog invoice={open} onOpenChange={(o) => !o && setOpen(null)} />
+      <BarcodeScanner
+        open={scanOpen}
+        onOpenChange={setScanOpen}
+        onDetected={(code) => {
+          setScanOpen(false)
+          openByCode(code)
+        }}
+      />
     </Screen>
   )
 }

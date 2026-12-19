@@ -69,33 +69,60 @@ export async function drawReceipt(lines: ReceiptLine[], widthDots: number) {
   const measure = document.createElement('canvas').getContext('2d')!
   measure.direction = 'rtl'
 
-  const wrap = (text: string, font: string) => {
+  /** Wraps `text` into rows no wider than `maxW`; a word that is wider than the row is cut. */
+  const wrapTo = (text: string, font: string, maxW: number) => {
     measure.font = font
-    const words = text.split(/\s+/).filter(Boolean)
     const rows: string[] = []
     let cur = ''
-    for (const w of words) {
-      const next = cur ? `${cur} ${w}` : w
-      if (cur && measure.measureText(next).width > inner) {
+    for (const w of text.split(/\s+/).filter(Boolean)) {
+      let word = w
+      while (word.length > 1 && measure.measureText(word).width > maxW) {
+        let n = word.length - 1
+        while (n > 1 && measure.measureText(word.slice(0, n)).width > maxW) n--
+        if (cur) rows.push(cur)
+        cur = ''
+        rows.push(word.slice(0, n))
+        word = word.slice(n)
+      }
+      const next = cur ? `${cur} ${word}` : word
+      if (cur && measure.measureText(next).width > maxW) {
         rows.push(cur)
-        cur = w
+        cur = word
       } else cur = next
     }
     if (cur) rows.push(cur)
     return rows.length ? rows : ['']
   }
+  const wrap = (text: string, font: string) => wrapTo(text, font, inner)
 
   type Op = { y: number; draw: (ctx: CanvasRenderingContext2D) => void }
   const ops: Op[] = []
   let y = 6
   const fs = widthDots > 400 ? 26 : 24
+
+  // Table (product | quantity | price | total): the number columns are as wide as their widest cell and the name column
+  // takes the rest. The font shrinks a little when long numbers would squeeze the name column too much.
+  const tableRows = lines.filter((l): l is Extract<ReceiptLine, { t: 'cols' }> => l.t === 'cols')
+  const gap = 10
+  const table = (() => {
+    for (const size of [fs, fs - 2, fs - 4]) {
+      const body = `${size}px ${family}`
+      const head = `bold ${size - 3}px ${family}`
+      const widths = [1, 2, 3].map((i) =>
+        Math.ceil(Math.max(0, ...tableRows.map((r) => { measure.font = r.head ? head : body; return measure.measureText(r.cells[i]).width }))) + gap,
+      )
+      const nameW = inner - widths.reduce((a, b) => a + b, 0)
+      if (nameW >= 110 || size === fs - 4) return { size, body, head, widths, nameW }
+    }
+    throw new Error('unreachable')
+  })()
   for (const l of lines) {
     if (l.t === 'rule') {
       const yy = y + 6
       ops.push({ y: yy, draw: (c) => { c.fillRect(pad, yy, inner, 2) } })
       y += 14
     } else if (l.t === 'barcode') {
-      const bars = drawBarcode(l.code, inner - 20)
+      const bars = drawBarcode(l.code, inner - 20, l.height)
       if (bars) {
         const yy = y + 4
         ops.push({ y: yy, draw: (c) => { c.drawImage(bars, Math.round((widthDots - bars.width) / 2), yy) } })
@@ -116,27 +143,40 @@ export async function drawReceipt(lines: ReceiptLine[], widthDots: number) {
         })
         y += size + 10
       }
-    } else if (l.t === 'row' || l.t === 'item') {
-      const font = `${l.t === 'row' && l.bold ? 'bold ' : ''}${fs}px ${family}`
-      const label = l.t === 'row' ? l.label : l.name
+    } else if (l.t === 'cols') {
+      const { size, body, head, widths, nameW } = table
+      const font = l.head ? head : body
+      // centre of each number column, counted from the right edge after the name column
+      const centres: number[] = []
+      let edge = widthDots - pad - nameW
+      for (const w of widths) {
+        centres.push(edge - w / 2)
+        edge -= w
+      }
+      wrapTo(l.cells[0], font, nameW).forEach((row, i) => {
+        const yy = y
+        ops.push({
+          y: yy,
+          draw: (c) => {
+            c.font = font
+            c.textAlign = 'right'
+            c.fillText(row, widthDots - pad, yy)
+            if (i === 0) {
+              c.textAlign = 'center'
+              for (let k = 0; k < 3; k++) c.fillText(l.cells[k + 1], centres[k], yy)
+            }
+          },
+        })
+        y += size + 8
+      })
+      y += l.head ? 0 : 4
+    } else if (l.t === 'row') {
+      const font = `${l.bold ? 'bold ' : ''}${fs}px ${family}`
+      const label = l.label
       const value = l.value
       measure.font = font
       const valueW = measure.measureText(value).width
-      const labelRows = (() => {
-        measure.font = font
-        const words = label.split(/\s+/).filter(Boolean)
-        const rows: string[] = []
-        let cur = ''
-        for (const w of words) {
-          const next = cur ? `${cur} ${w}` : w
-          if (cur && measure.measureText(next).width > inner - valueW - 12) {
-            rows.push(cur)
-            cur = w
-          } else cur = next
-        }
-        if (cur) rows.push(cur)
-        return rows.length ? rows : ['']
-      })()
+      const labelRows = wrapTo(label, font, inner - valueW - 12)
       labelRows.forEach((row, i) => {
         const yy = y
         ops.push({
@@ -153,11 +193,6 @@ export async function drawReceipt(lines: ReceiptLine[], widthDots: number) {
         })
         y += fs + 8
       })
-      if (l.t === 'item') {
-        const yy = y
-        ops.push({ y: yy, draw: (c) => { c.font = `${fs - 3}px ${family}`; c.textAlign = 'right'; c.fillText(l.detail, widthDots - pad, yy) } })
-        y += fs + 6
-      }
     }
   }
   const height = Math.ceil(y + 12)
