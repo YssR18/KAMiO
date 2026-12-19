@@ -14,7 +14,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { formatMoney } from '@/lib/format'
-import { printLabels } from '@/lib/printer'
+import { printLabelItems } from '@/lib/printer'
 import { labelReceipt } from '@/lib/receipt'
 import { reportPrint } from '@/lib/share'
 import { useStore } from '@/lib/store'
@@ -77,16 +77,24 @@ function LabelBody({
     updateSettings({ printer: { ...p, ...patch } })
 
   const print = async () => {
-    const labels = products.flatMap((x) =>
-      Array.from({ length: copies[x.id] ?? 0 }, () =>
-        labelReceipt(x, p, level),
+    const chosen = products.filter((x) => (copies[x.id] ?? 0) > 0)
+    if (!chosen.length) return
+    setBusy(true)
+    const ok = await reportPrint(
+      printLabelItems(
+        chosen.map((x) => ({
+          name: x.name,
+          code: x.barcode,
+          price: formatMoney(x.prices[level], p.showCurrency !== false),
+          copies: copies[x.id],
+        })),
+        p,
+        // no label printer chosen: the labels are printed on the receipt printer, one per copy
+        () => chosen.flatMap((x) => Array.from({ length: copies[x.id] }, () => labelReceipt(x, p, level))),
       ),
     )
-    if (!labels.length) return
-    setBusy(true)
-    const ok = await reportPrint(printLabels(labels, p))
     setBusy(false)
-    if (ok && p.address) onClose()
+    if (ok && (p.labelAddress || p.address)) onClose()
     else if (ok) toast.message('اختر الطابعة من نافذة الطباعة')
   }
 

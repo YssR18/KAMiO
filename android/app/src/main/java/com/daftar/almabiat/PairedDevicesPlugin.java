@@ -5,6 +5,7 @@ import android.annotation.SuppressLint;
 import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothClass;
 import android.bluetooth.BluetoothDevice;
+import android.bluetooth.BluetoothSocket;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -25,21 +26,25 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 import com.getcapacitor.annotation.Permission;
 import com.getcapacitor.annotation.PermissionCallback;
 
+import java.io.OutputStream;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.UUID;
 
 /**
- * Bluetooth helper for the printer screen. The serial plugin we print with can only scan, and its scan
- * hangs (never answers) on Android 12+ when the scan permission was not granted first. This plugin:
- *  - asks for every permission it needs up front,
- *  - lists the phone's paired devices at once,
- *  - scans for nearby devices in the background, announcing each one as it is found, and always ends.
+ * Bluetooth printing for the printer screen, built the way the KARNI app prints (it prints reliably on cheap thermal printers):
+ *  - the phone's PAIRED devices are listed (no scan needed: pair the printer once in the phone's Bluetooth settings),
+ *  - print() opens one RFCOMM/SPP socket, writes the bytes in 1 KB pieces, WAITS for the printer to empty its buffer, then closes,
+ *  - an optional background scan of nearby devices never blocks anything and always ends.
+ * Permissions are asked up front: "Nearby devices" on Android 12+ (connect only for printing, scan too for the nearby search),
+ * location on Android 11 and older (only for the nearby search).
  */
 @CapacitorPlugin(
     name = "PairedDevices",
     permissions = {
-        @Permission(alias = "bluetoothApi31", strings = { Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_SCAN }),
-        @Permission(alias = "bluetoothLegacy", strings = { Manifest.permission.ACCESS_FINE_LOCATION })
+        @Permission(alias = "connect31", strings = { Manifest.permission.BLUETOOTH_CONNECT }),
+        @Permission(alias = "scan31", strings = { Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_SCAN }),
+        @Permission(alias = "scanLegacy", strings = { Manifest.permission.ACCESS_FINE_LOCATION })
     }
 )
 public class PairedDevicesPlugin extends Plugin {
@@ -51,37 +56,54 @@ public class PairedDevicesPlugin extends Plugin {
     private Runnable stopTask;
     private Runnable forceTask;
 
-    private String alias() {
-        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ? "bluetoothApi31" : "bluetoothLegacy";
+    private static final Object PRINT_LOCK = new Object();
+    private static final UUID SPP = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB");
+
+    /** The permission alias a call needs, or null when Android needs no runtime permission for it. */
+    private String alias(boolean scan) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) return scan ? "scan31" : "connect31";
+        return scan ? "scanLegacy" : null;
     }
 
-    private boolean granted() {
-        return getPermissionState(alias()) == PermissionState.GRANTED;
+    private boolean granted(boolean scan) {
+        String a = alias(scan);
+        return a == null || getPermissionState(a) == PermissionState.GRANTED;
     }
 
     private BluetoothAdapter adapter() {
         return BluetoothAdapter.getDefaultAdapter();
     }
 
-    /** Asks for the permission when needed, then runs the call's method again. */
-    private boolean ensurePermission(PluginCall call) {
-        if (granted()) return true;
-        requestPermissionForAlias(alias(), call, "permissionCallback");
+    /** Asks for the permission when needed (the call's method then runs again from permissionCallback). */
+    private boolean ensurePermission(PluginCall call, boolean scan) {
+        if (granted(scan)) return true;
+        requestPermissionForAlias(alias(scan), call, "permissionCallback");
         return false;
     }
 
     @PermissionCallback
     private void permissionCallback(PluginCall call) {
         if (call == null) return;
-        if (!granted()) {
-            call.reject("Bluetooth permission denied");
-            return;
-        }
         switch (call.getMethodName()) {
             case "discover":
+                if (!granted(true)) {
+                    call.reject("Bluetooth permission denied");
+                    return;
+                }
                 discover(call);
                 break;
+            case "print":
+                if (!granted(false)) {
+                    call.reject("Bluetooth permission denied");
+                    return;
+                }
+                print(call);
+                break;
             default:
+                if (!granted(false)) {
+                    call.reject("Bluetooth permission denied");
+                    return;
+                }
                 list(call);
         }
     }
@@ -93,7 +115,7 @@ public class PairedDevicesPlugin extends Plugin {
         r.put("supported", a != null);
         r.put("enabled", a != null && a.isEnabled());
         r.put("sdk", Build.VERSION.SDK_INT);
-        r.put("granted", granted());
+        r.put("granted", granted(false));
         boolean locationOn = true;
         try {
             LocationManager lm = (LocationManager) getContext().getSystemService(Context.LOCATION_SERVICE);
@@ -110,7 +132,7 @@ public class PairedDevicesPlugin extends Plugin {
 
     @PluginMethod
     public void list(PluginCall call) {
-        if (!ensurePermission(call)) return;
+        if (!ensurePermission(call, false)) return;
         BluetoothAdapter a = adapter();
         if (a == null) {
             call.reject("Bluetooth not supported");
@@ -148,7 +170,7 @@ public class PairedDevicesPlugin extends Plugin {
     @SuppressLint("MissingPermission")
     @PluginMethod
     public void discover(PluginCall call) {
-        if (!ensurePermission(call)) return;
+        if (!ensurePermission(call, true)) return;
         BluetoothAdapter a = adapter();
         JSObject empty = new JSObject();
         empty.put("devices", new JSArray());
@@ -216,6 +238,68 @@ public class PairedDevicesPlugin extends Plugin {
         forceTask = () -> finishDiscovery();
         handler.postDelayed(stopTask, duration);
         handler.postDelayed(forceTask, duration + 3000);
+    }
+
+    /**
+     * Prints raw bytes (ESC/POS for receipts, TSPL for labels) on a paired printer: the KARNI app's method, unchanged.
+     * Options: address (MAC), data (base64). Answers when the printer has had time to print everything.
+     */
+    @SuppressLint("MissingPermission")
+    @PluginMethod
+    public void print(final PluginCall call) {
+        if (!ensurePermission(call, false)) return;
+        final String address = call.getString("address");
+        final String b64 = call.getString("data");
+        if (address == null || address.isEmpty() || b64 == null || b64.isEmpty()) {
+            call.reject("No printer or no data");
+            return;
+        }
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                synchronized (PRINT_LOCK) {
+                    BluetoothSocket sock = null;
+                    try {
+                        BluetoothAdapter ad = BluetoothAdapter.getDefaultAdapter();
+                        if (ad == null) {
+                            call.reject("Bluetooth not supported");
+                            return;
+                        }
+                        if (!ad.isEnabled()) {
+                            call.reject("Bluetooth disabled");
+                            return;
+                        }
+                        BluetoothDevice dev = ad.getRemoteDevice(address);
+                        try { ad.cancelDiscovery(); } catch (Exception ce) { }
+                        try {
+                            sock = dev.createRfcommSocketToServiceRecord(SPP);
+                            sock.connect();
+                        } catch (Exception e1) {
+                            try { if (sock != null) sock.close(); } catch (Exception e2) { }
+                            sock = dev.createInsecureRfcommSocketToServiceRecord(SPP);
+                            sock.connect();
+                        }
+                        OutputStream os = sock.getOutputStream();
+                        byte[] data = android.util.Base64.decode(b64, android.util.Base64.DEFAULT);
+                        int off = 0;
+                        while (off < data.length) {
+                            int n = Math.min(1024, data.length - off);
+                            os.write(data, off, n);
+                            off += n;
+                            Thread.sleep(25);
+                        }
+                        os.flush();
+                        // let the printer print what is in its buffer before the link is closed (an early close cuts the end off)
+                        Thread.sleep(Math.min(6000, 1500 + data.length / 12));
+                        call.resolve();
+                    } catch (Exception e) {
+                        call.reject("ERR " + e.getMessage());
+                    } finally {
+                        try { if (sock != null) sock.close(); } catch (Exception e3) { }
+                    }
+                }
+            }
+        }, "kamio-print").start();
     }
 
     @PluginMethod

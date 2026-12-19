@@ -19,6 +19,3 @@ project(':capacitor-share').projectDir = new File('../node_modules/.pnpm/@capaci
 
 include ':capacitor-status-bar'
 project(':capacitor-status-bar').projectDir = new File('../node_modules/.pnpm/@capacitor+status-bar@8.0.4_@capacitor+core@8.6.3/node_modules/@capacitor/status-bar/android')
-
-include ':e-is-capacitor-bluetooth-serial'
-project(':e-is-capacitor-bluetooth-serial').projectDir = new File('../node_modules/.pnpm/@e-is+capacitor-bluetooth-serial@8.0.0/node_modules/@e-is/capacitor-bluetooth-serial/android')

@@ -12,7 +12,9 @@ import { Switch } from '@/components/ui/switch'
 import { formatDateTime } from '@/lib/format'
 import { biometricAuthenticate, biometricAvailable } from '@/lib/biometric'
 import { isNative } from '@/lib/native'
-import { bluetoothStatus, openBluetoothSettings, pairedPrinters, scanNearby, sortPrinters, stopScan, type FoundPrinter } from '@/lib/printer'
+import { formatMoney } from '@/lib/format'
+import { LABEL_SIZES } from '@/lib/label'
+import { bluetoothStatus, openBluetoothSettings, pairedPrinters, printLabelItems, scanNearby, sortPrinters, stopScan, type FoundPrinter } from '@/lib/printer'
 import { printInvoice, reportPrint } from '@/lib/share'
 import { shareTextFile } from '@/lib/storage'
 import { type BackupFile, useStore } from '@/lib/store'
@@ -93,6 +95,8 @@ function PrinterSettings() {
   const [hint, setHint] = React.useState('')
   const run = React.useRef(0)
   const busy = phase !== 'idle'
+  /** Which printer the search is for: the receipt printer or the barcode-label printer */
+  const [target, setTarget] = React.useState<'receipt' | 'label'>('receipt')
 
   const add = (list: FoundPrinter[]) =>
     setFound((prev) => {
@@ -101,8 +105,9 @@ function PrinterSettings() {
       return sortPrinters([...map.values()])
     })
 
-  const search = async () => {
+  const search = async (forTarget: 'receipt' | 'label' = 'receipt') => {
     const id = ++run.current
+    setTarget(forTarget)
     setHint('')
     setFound([])
     setPhase('paired')
@@ -137,7 +142,7 @@ function PrinterSettings() {
     <>
       <div className="flex items-center justify-between gap-3 rounded-xl bg-muted px-3 py-3">
         <span className="text-sm">
-          <span className="block font-semibold">الطابعة</span>
+          <span className="block font-semibold">طابعة الوصل</span>
           <span className={cn('block', p.name ? 'text-success' : 'text-warning')}>{p.name || 'غير مقترنة'}</span>
         </span>
         {p.name && (
@@ -146,8 +151,8 @@ function PrinterSettings() {
           </Button>
         )}
         {native ? (
-          <Button variant="outline" onClick={busy ? stop : search}>
-            {busy ? <Loader2 className="size-5 animate-spin" /> : <Bluetooth className="size-5" />} {busy ? 'إيقاف' : 'بحث'}
+          <Button variant="outline" onClick={busy && target === 'receipt' ? stop : () => void search('receipt')}>
+            {busy && target === 'receipt' ? <Loader2 className="size-5 animate-spin" /> : <Bluetooth className="size-5" />} {busy && target === 'receipt' ? 'إيقاف' : 'بحث'}
           </Button>
         ) : (
           <Button
@@ -161,6 +166,22 @@ function PrinterSettings() {
           </Button>
         )}
       </div>
+      {native && (
+        <div className="flex items-center justify-between gap-3 rounded-xl bg-muted px-3 py-3">
+          <span className="text-sm">
+            <span className="block font-semibold">طابعة ملصقات الكود بار</span>
+            <span className={cn('block', p.labelPrinterName ? 'text-success' : 'text-muted-foreground')}>{p.labelPrinterName || 'غير محددة (تُطبع على طابعة الوصل)'}</span>
+          </span>
+          {p.labelPrinterName && (
+            <Button variant="ghost" size="icon" className="text-danger" aria-label="إزالة طابعة الملصقات" onClick={() => { set({ labelPrinterName: '', labelAddress: undefined }); toast.success('تمت إزالة طابعة الملصقات') }}>
+              <Trash2 className="size-5" />
+            </Button>
+          )}
+          <Button variant="outline" onClick={busy && target === 'label' ? stop : () => void search('label')}>
+            {busy && target === 'label' ? <Loader2 className="size-5 animate-spin" /> : <Bluetooth className="size-5" />} {busy && target === 'label' ? 'إيقاف' : 'بحث'}
+          </Button>
+        </div>
+      )}
       {native && (
         <div className="flex flex-col gap-2">
           {phase === 'paired' && <p className="text-sm text-muted-foreground">جارٍ قراءة الأجهزة المقترنة...</p>}
@@ -180,7 +201,7 @@ function PrinterSettings() {
               key={d.address}
               onClick={() => {
                 stop()
-                set({ name: d.name, address: d.address })
+                set(target === 'label' ? { labelPrinterName: d.name, labelAddress: d.address } : { name: d.name, address: d.address })
                 setFound(null)
                 setHint('')
                 toast.success(`تم اختيار ${d.name}`)
@@ -215,6 +236,49 @@ function PrinterSettings() {
         </div>
       </div>
       <div className="flex flex-col gap-2">
+        <Label>سماكة الخط في الوصل</Label>
+        <div className="grid grid-cols-3 gap-2">
+          {([['light', 'رفيع'], ['normal', 'عادي'], ['bold', 'سميك (أوضح)']] as const).map(([v, text]) => (
+            <button
+              key={v}
+              onClick={() => set({ thickness: v })}
+              className={cn('h-12 rounded-xl border-2 text-sm font-bold', (p.thickness ?? 'normal') === v ? 'border-foreground bg-primary text-primary-foreground' : 'text-muted-foreground')}
+            >
+              {text}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="flex flex-col gap-2">
+        <Label>بعد الوصل</Label>
+        <div className="grid grid-cols-2 gap-2">
+          {([['manual', 'قطع يدوي (تمرير الورق)'], ['auto', 'قطع تلقائي (الطابعة فيها قاطع)']] as const).map(([v, text]) => (
+            <button
+              key={v}
+              onClick={() => set({ cut: v })}
+              className={cn('min-h-12 rounded-xl border-2 px-2 text-sm font-bold', (p.cut ?? 'manual') === v ? 'border-foreground bg-primary text-primary-foreground' : 'text-muted-foreground')}
+            >
+              {text}
+            </button>
+          ))}
+        </div>
+        {(p.cut ?? 'manual') === 'manual' && (
+          <div className="flex items-center justify-between gap-3">
+            <Label htmlFor="feed" className="text-sm font-normal text-muted-foreground">مسافة تمرير الورق (أسطر، السطر نحو 4 مم)</Label>
+            <Input
+              id="feed"
+              type="number"
+              inputMode="numeric"
+              min={0}
+              max={60}
+              value={p.feed ?? 7}
+              onChange={(e) => set({ feed: Math.max(0, Math.min(60, Math.round(Number(e.target.value) || 0))) })}
+              className="num h-12 w-24 text-center text-base"
+            />
+          </div>
+        )}
+      </div>
+      <div className="flex flex-col gap-2">
         <Label htmlFor="shop">اسم المحل (رأس الفاتورة)</Label>
         <Input id="shop" value={p.shopName} onChange={(e) => set({ shopName: e.target.value })} className="h-12 text-base" />
       </div>
@@ -230,6 +294,46 @@ function PrinterSettings() {
         <Label htmlFor="autoprint">طباعة تلقائية بعد كل بيع</Label>
         <Switch id="autoprint" checked={p.autoPrint} onCheckedChange={(v) => set({ autoPrint: v })} />
       </div>
+      {native && (
+        <div className="flex flex-col gap-3 rounded-xl border p-3">
+          <p className="font-semibold">ملصقات الكود بار</p>
+          <div className="flex flex-col gap-2">
+            <Label>مقاس الملصق (عرض × ارتفاع بالمليمتر)</Label>
+            <div className="grid grid-cols-3 gap-2">
+              {LABEL_SIZES.map((size) => (
+                <button
+                  key={size}
+                  onClick={() => set({ labelSize: size })}
+                  dir="ltr" className={cn('num h-11 rounded-xl border-2 text-sm font-bold', (p.labelSize ?? '50x30') === size ? 'border-foreground bg-primary text-primary-foreground' : 'text-muted-foreground')}
+                >
+                  {size.replace('x', ' × ')}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="flex items-center justify-between">
+            <Label htmlFor="lrot">تدوير الملصق 90° (إن كان الورق يدخل بالعرض)</Label>
+            <Switch id="lrot" checked={!!p.labelRotate} onCheckedChange={(v) => set({ labelRotate: v })} />
+          </div>
+          <div className="flex items-center justify-between">
+            <Label htmlFor="linv">عكس الألوان (فقط إن خرجت الملصقات معكوسة)</Label>
+            <Switch id="linv" checked={!!p.labelInvert} onCheckedChange={(v) => set({ labelInvert: v })} />
+          </div>
+          <Button
+            variant="outline"
+            className="h-12"
+            onClick={() =>
+              void reportPrint(
+                printLabelItems([{ name: 'KAMiO تجربة', code: '2000000000015', price: formatMoney(250, p.showCurrency !== false), copies: 1 }], p, () => [
+                  [{ t: 'center', text: 'KAMiO تجربة', bold: true }, { t: 'barcode', code: '2000000000015' }, { t: 'rule' }],
+                ]),
+              )
+            }
+          >
+            <Printer className="size-5" /> طباعة ملصق تجريبي
+          </Button>
+        </div>
+      )}
       <Button
         variant="outline"
         className="h-12"

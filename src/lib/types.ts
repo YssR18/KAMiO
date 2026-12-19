@@ -90,6 +90,21 @@ export interface PrinterSettings {
   /** Barcode labels: print the product name / the price under the bars (default on) */
   labelName?: boolean
   labelPrice?: boolean
+  /** Receipt print darkness: thin / normal / thick text (default normal) */
+  thickness?: 'light' | 'normal' | 'bold'
+  /** After the receipt: 'auto' cuts the paper (printer with a cutter), 'manual' feeds paper so the person tears it (default) */
+  cut?: 'auto' | 'manual'
+  /** Lines of paper fed after the receipt in manual mode (0-60, default 7, a line is about 4 mm) */
+  feed?: number
+  /** Separate barcode-label printer (Bluetooth address); labels are sent in TSPL. Empty: labels go to the receipt printer */
+  labelAddress?: string
+  labelPrinterName?: string
+  /** Label size as "widthxheight" in mm (default 50x30) */
+  labelSize?: string
+  /** Turn the label design 90 degrees (labels fed sideways) */
+  labelRotate?: boolean
+  /** Reverse black and white (only if labels come out inverted) */
+  labelInvert?: boolean
 }
 
 export interface AppSettings {

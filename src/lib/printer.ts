@@ -1,8 +1,9 @@
 /** Printing: Bluetooth thermal printer in the Android app, browser print dialog elsewhere. */
 import { registerPlugin } from '@capacitor/core'
 
-import { drawReceipt, encodeBitmap, paperDots, toBitmap } from './escpos'
-import { isNative, sleep } from './native'
+import { drawReceipt, encodeBitmap, paperDots, thresholdFor, toBitmap } from './escpos'
+import { drawLabel, parseLabelSize, tsplLabels } from './label'
+import { isNative } from './native'
 import { type ReceiptLine, receiptHtml } from './receipt'
 import type { PrinterSettings } from './types'
 
@@ -39,6 +40,8 @@ const Bluetooth = registerPlugin<{
   status(): Promise<BluetoothStatus>
   list(): Promise<{ devices: RawDevice[] }>
   discover(options?: { duration?: number }): Promise<{ devices: RawDevice[]; error?: 'disabled' | 'unsupported' | 'failed' }>
+  /** Sends raw printer bytes (base64) over one Bluetooth connection and answers when the printer is done. */
+  print(options: { address: string; data: string }): Promise<void>
   stopDiscovery(): Promise<void>
   openSettings(): Promise<void>
   addListener(event: 'found', cb: (d: RawDevice) => void): Promise<{ remove(): Promise<void> }>
@@ -63,11 +66,6 @@ function withTimeout<T>(p: Promise<T>, ms: number, what: string): Promise<T> {
   })
 }
 
-async function serial() {
-  const { BluetoothSerial } = await import('@e-is/capacitor-bluetooth-serial')
-  return BluetoothSerial
-}
-
 const PRINTER_NAME = /print|pos|mtp|rpp|pt-?\d|xp-|gprinter|zj-?|jk|mhp|btp|thermal|receipt|hm-|spp|bluetooth printer/i
 const toPrinter = (d: RawDevice, paired: boolean): FoundPrinter => ({
   name: d.name || d.address,
@@ -83,19 +81,12 @@ export const sortPrinters = (list: FoundPrinter[]) =>
 export const bluetoothStatus = () => withTimeout(Bluetooth.status(), 5000, 'status')
 export const openBluetoothSettings = () => Bluetooth.openSettings().catch(() => {})
 
-/** Switches Bluetooth on when it is off (Android 13+ does not allow apps to do it: the person must). */
+/** Bluetooth must be on (the person switches it on: Android 13+ does not let apps do it). */
 async function ensureEnabled() {
   const st = await bluetoothStatus()
   if (!st.supported) throw new Error('Bluetooth not supported')
-  if (st.enabled) return st
-  try {
-    await withTimeout((await serial()).enable(), 15000, 'enable')
-  } catch {
-    // the check below reports it
-  }
-  const after = await bluetoothStatus()
-  if (!after.enabled) throw new Error('Bluetooth disabled')
-  return after
+  if (!st.enabled) throw new Error('Bluetooth disabled')
+  return st
 }
 
 /** The phone's paired devices. Asks for the Bluetooth permission the first time. */
@@ -128,25 +119,20 @@ const enqueue = <T>(job: () => Promise<T>): Promise<T> => {
   return run
 }
 
+/** base64 of the bytes, built in pieces (one huge String.fromCharCode call would overflow the stack). */
+function toBase64(bytes: ArrayLike<number>) {
+  let bin = ''
+  for (let i = 0; i < bytes.length; i += 8192) bin += String.fromCharCode.apply(null, Array.prototype.slice.call(bytes, i, i + 8192) as number[])
+  return btoa(bin)
+}
+
+/**
+ * Sends the bytes through the app's own Bluetooth code (the KARNI app's method: one SPP connection, 1 KB pieces, waits for
+ * the printer to finish before closing). The time limit is generous but finite: a printer that never answers must not freeze the queue.
+ */
 async function sendToPrinter(address: string, bytes: number[]) {
-  const bt = await serial()
   await ensureEnabled()
-  // Every step has a time limit: a printer that does not answer must not freeze the print queue.
-  try {
-    await withTimeout(bt.connect({ address }), 20000, 'connect')
-  } catch {
-    await withTimeout(bt.connectInsecure({ address }), 20000, 'connect')
-  }
-  try {
-    const CHUNK = 512
-    for (let i = 0; i < bytes.length; i += CHUNK) {
-      await withTimeout(bt.write({ address, value: bytes.slice(i, i + CHUNK) }), 15000, 'write')
-      await sleep(25)
-    }
-    await sleep(600) // let the printer drain its buffer before the link closes
-  } finally {
-    await withTimeout(bt.disconnect({ address }), 4000, 'disconnect').catch(() => {})
-  }
+  await withTimeout(Bluetooth.print({ address, data: toBase64(bytes) }), 60000 + Math.ceil(bytes.length / 4), 'print')
 }
 
 function printViaBrowser(lines: ReceiptLine[], printer: PrinterSettings): PrintResult {
@@ -171,6 +157,7 @@ function failure(e: unknown): PrintResult {
   if (/permission/i.test(text)) return { ok: false, reason: 'blocked', message: 'اسمح للتطبيق بصلاحية البلوتوث من إعدادات الهاتف' }
   if (/disabled|not enabled|off/i.test(text)) return { ok: false, reason: 'bluetooth-off', message: 'شغّل البلوتوث ثم أعد المحاولة' }
   if (/timeout/i.test(text)) return { ok: false, reason: 'failed', message: 'الطابعة لا تستجيب، تأكد أنها مفتوحة وقريبة ثم أعد المحاولة' }
+  if (/read failed|socket|connect|refused|closed/i.test(text)) return { ok: false, reason: 'failed', message: 'تعذر الاتصال بالطابعة، تأكد أنها مفتوحة وقريبة ومقترنة بالهاتف' }
   return { ok: false, reason: 'failed', message: 'تعذرت الطباعة، تأكد أن الطابعة مفتوحة وقريبة' }
 }
 
@@ -182,9 +169,10 @@ async function printJobs(jobs: ReceiptLine[][], printer: PrinterSettings): Promi
   return enqueue(async () => {
     try {
       const bytes: number[] = []
+      const threshold = thresholdFor(printer.thickness)
       for (const lines of jobs) {
         const { rgba, width, height } = await drawReceipt(lines, paperDots(printer.paperWidth))
-        bytes.push(...encodeBitmap(toBitmap(rgba, width, height), height))
+        bytes.push(...encodeBitmap(toBitmap(rgba, width, height, threshold), height, { cut: printer.cut ?? 'manual', feed: printer.feed ?? 7 }))
       }
       await sendToPrinter(address, bytes)
       return { ok: true } as PrintResult
@@ -196,10 +184,44 @@ async function printJobs(jobs: ReceiptLine[][], printer: PrinterSettings): Promi
 
 export const printLines = (lines: ReceiptLine[], printer: PrinterSettings) => printJobs([lines], printer)
 
-/** Prints barcode labels; `labels` holds one entry per label (repeat for copies). */
+/** Prints barcode labels on the receipt printer; `labels` holds one entry per label (repeat for copies). */
 export function printLabels(labels: ReceiptLine[][], printer: PrinterSettings) {
   const PER_JOB = 25
   const jobs: ReceiptLine[][] = []
   for (let i = 0; i < labels.length; i += PER_JOB) jobs.push(labels.slice(i, i + PER_JOB).flat())
   return printJobs(jobs, printer)
+}
+
+export interface LabelItem {
+  name: string
+  code: string
+  /** Price text already formatted (leave out to print no price) */
+  price?: string
+  copies: number
+}
+
+/**
+ * Prints barcode labels. With a label printer chosen in the settings they go there in TSPL, one bitmap per product and the
+ * number of copies in the PRINT command; otherwise they are drawn as receipt lines on the receipt printer.
+ */
+export async function printLabelItems(items: LabelItem[], printer: PrinterSettings, fallback: () => ReceiptLine[][]): Promise<PrintResult> {
+  if (!isNative() || !printer.labelAddress) return printLabels(fallback(), printer)
+  const address = printer.labelAddress
+  return enqueue(async () => {
+    try {
+      const [w, h] = parseLabelSize(printer.labelSize)
+      const rotate = !!printer.labelRotate
+      const pictures = []
+      let size = { w, h }
+      for (const it of items) {
+        const pic = await drawLabel({ name: printer.labelName !== false ? it.name : undefined, code: it.code, price: printer.labelPrice !== false ? it.price : undefined }, w, h, rotate)
+        size = { w: pic.widthMm, h: pic.heightMm }
+        pictures.push({ rgba: pic.rgba, width: pic.width, height: pic.height, copies: it.copies })
+      }
+      await sendToPrinter(address, tsplLabels(pictures, size, printer.labelInvert))
+      return { ok: true } as PrintResult
+    } catch (e) {
+      return failure(e)
+    }
+  })
 }

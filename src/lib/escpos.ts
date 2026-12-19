@@ -10,10 +10,15 @@ export const paperDots = (paperWidth: '58' | '80') => (paperWidth === '80' ? 576
 
 const INIT = [0x1b, 0x40]
 const FEED = (lines: number) => [0x1b, 0x64, lines]
-const STRIP_ROWS = 128
+/** Rows per `GS v 0` command (the KARNI app sends 200 and its printers cope with it). */
+const STRIP_ROWS = 200
+
+/** Black/white cut-off per print darkness: a higher number makes more of the anti-aliased text black (thicker). */
+export const THRESHOLDS = { light: 140, normal: 165, bold: 195 } as const
+export const thresholdFor = (thickness?: 'light' | 'normal' | 'bold') => THRESHOLDS[thickness ?? 'normal'] ?? THRESHOLDS.normal
 
 /** Packs an RGBA image into 1-bit rows (MSB first, 1 = black). */
-export function toBitmap(rgba: Uint8ClampedArray | Uint8Array, width: number, height: number, threshold = 160) {
+export function toBitmap(rgba: Uint8ClampedArray | Uint8Array, width: number, height: number, threshold: number = THRESHOLDS.normal) {
   const bytesPerRow = Math.ceil(width / 8)
   const out = new Uint8Array(bytesPerRow * height)
   for (let y = 0; y < height; y++) {
@@ -28,8 +33,20 @@ export function toBitmap(rgba: Uint8ClampedArray | Uint8Array, width: number, he
   return { data: out, bytesPerRow }
 }
 
-/** Builds the full byte stream: init, bitmap in `GS v 0` strips, then feed. */
-export function encodeBitmap(bitmap: { data: Uint8Array; bytesPerRow: number }, height: number, feed = 5): number[] {
+export interface FeedOptions {
+  cut?: 'auto' | 'manual'
+  /** Lines fed in manual mode */
+  feed?: number
+}
+
+/** The bytes that end a receipt: feed 4 lines and cut (printer with a cutter), or feed N lines so the person can tear it. */
+export function endOfReceipt({ cut = 'manual', feed = 7 }: FeedOptions = {}): number[] {
+  if (cut === 'auto') return [...FEED(4), 0x1d, 0x56, 0x42, 0x00]
+  return FEED(Math.max(0, Math.min(60, Math.round(feed))))
+}
+
+/** Builds the byte stream of one receipt: init, bitmap in `GS v 0` strips, then the ending (cut or feed). */
+export function encodeBitmap(bitmap: { data: Uint8Array; bytesPerRow: number }, height: number, end: FeedOptions = {}): number[] {
   const bytes: number[] = [...INIT]
   const { data, bytesPerRow } = bitmap
   for (let y = 0; y < height; y += STRIP_ROWS) {
@@ -38,7 +55,7 @@ export function encodeBitmap(bitmap: { data: Uint8Array; bytesPerRow: number }, 
     const slice = data.subarray(y * bytesPerRow, (y + rows) * bytesPerRow)
     for (let i = 0; i < slice.length; i++) bytes.push(slice[i])
   }
-  bytes.push(...FEED(feed))
+  bytes.push(...endOfReceipt(end))
   return bytes
 }
 
