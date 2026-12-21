@@ -1,11 +1,12 @@
 import * as React from 'react'
 import { createFileRoute } from '@tanstack/react-router'
-import { Banknote, Bluetooth, DatabaseBackup, Download, Fingerprint, KeyRound, Loader2, Moon, Printer, ShieldCheck, Trash2, Upload } from 'lucide-react'
+import { Banknote, Bluetooth, DatabaseBackup, FolderDown, Fingerprint, KeyRound, Loader2, Moon, Printer, RotateCcw, Save, Share2, ShieldCheck, Trash2, Upload } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { Screen, ScreenHeader } from '@/components/app/Screen'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
 import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
@@ -16,8 +17,22 @@ import { formatMoney } from '@/lib/format'
 import { LABEL_SIZES } from '@/lib/label'
 import { bluetoothStatus, openBluetoothSettings, pairedPrinters, printLabelItems, scanNearby, sortPrinters, stopScan, type FoundPrinter } from '@/lib/printer'
 import { printInvoice, reportPrint } from '@/lib/share'
-import { shareTextFile } from '@/lib/storage'
-import { type BackupFile, useStore } from '@/lib/store'
+import { useStore } from '@/lib/store'
+import {
+  BACKUP_KIND_LABEL,
+  type BackupEntry,
+  EXPORT_FOLDER_LABEL,
+  backupCounts,
+  deleteBackup,
+  exportFileName,
+  exportToFolder,
+  listBackups,
+  parseBackup,
+  readBackup,
+  saveBackup,
+  shareBackupFile,
+} from '@/lib/backups'
+import type { BackupFile } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
 export const Route = createFileRoute('/settings')({
@@ -353,31 +368,79 @@ function PrinterSettings() {
   )
 }
 
-function BackupSettings() {
-  const { updateSettings, exportBackup, importBackup, invoices, customers, products } = useStore()
-  const fileRef = React.useRef<HTMLInputElement>(null)
+interface Ask {
+  title: string
+  text: string
+  ok: string
+  danger?: boolean
+  run: () => Promise<void>
+}
 
-  const download = async () => {
-    const json = JSON.stringify(exportBackup(), null, 2)
-    const fileName = `نسخة-احتياطية-${new Date().toISOString().slice(0, 10)}.json`
-    try {
-      if (isNative()) {
-        // Android share sheet: save to Files / Drive, or send on WhatsApp.
-        await shareTextFile(fileName, json, 'نسخة دفتر المبيعات')
-      } else {
-        const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }))
-        const a = document.createElement('a')
-        a.href = url
-        a.download = fileName
-        a.click()
-        URL.revokeObjectURL(url)
-      }
-      updateSettings({ lastBackup: new Date().toISOString() })
-      toast.success('تم تصدير النسخة الاحتياطية')
-    } catch (e) {
-      // Closing the share sheet without choosing is not an error.
-      if (!/cancel/i.test(String((e as { message?: string })?.message ?? e))) toast.error('تعذر تصدير النسخة')
+const kb = (bytes: number) => Math.max(1, Math.round(bytes / 1024))
+const cancelled = (e: unknown) => /cancel|abort/i.test(String((e as { message?: string })?.message ?? e))
+
+function BackupSettings() {
+  const { settings, updateSettings, exportBackup, importBackup, invoices, customers, products } = useStore()
+  const fileRef = React.useRef<HTMLInputElement>(null)
+  const [copies, setCopies] = React.useState<BackupEntry[] | null>(null)
+  const [tick, setTick] = React.useState(0)
+  const [busy, setBusy] = React.useState(false)
+  const [ask, setAsk] = React.useState<Ask | null>(null)
+
+  // The list is read again after every change (tick).
+  React.useEffect(() => {
+    let alive = true
+    void listBackups().then((l) => alive && setCopies(l))
+    return () => {
+      alive = false
     }
+  }, [tick])
+  const refresh = () => setTick((t) => t + 1)
+
+  /** Runs one action with the buttons locked and a toast on failure. */
+  const guard = async (fn: () => Promise<void>, failed: string) => {
+    if (busy) return
+    setBusy(true)
+    try {
+      await fn()
+    } catch (e) {
+      if (!cancelled(e)) toast.error(failed)
+    } finally {
+      setBusy(false)
+      refresh()
+    }
+  }
+
+  const stamp = () => updateSettings({ lastBackup: new Date().toISOString() })
+
+  const makeCopy = () =>
+    guard(async () => {
+      await saveBackup('manual', JSON.stringify(exportBackup(), null, 1))
+      stamp()
+      toast.success('تم حفظ نسخة على الجهاز')
+    }, 'تعذر حفظ النسخة')
+
+  const exportNow = () =>
+    guard(async () => {
+      toast.success(await exportToFolder(exportFileName(), JSON.stringify(exportBackup(), null, 2)))
+      stamp()
+    }, 'تعذر تصدير النسخة')
+
+  /** Replaces all data with a backup; the current data is kept first as a "before restore" copy. */
+  const restore = async (data: BackupFile) => {
+    await saveBackup('safety', JSON.stringify(exportBackup(), null, 1))
+    importBackup(data)
+    toast.success('تم استرجاع النسخة')
+  }
+
+  const askRestore = (data: BackupFile, source: string) => {
+    const c = backupCounts(data)
+    setAsk({
+      title: 'استرجاع هذه النسخة؟',
+      text: `${source} · ${c.invoices} فاتورة، ${c.customers} عميل، ${c.products} منتج. ستُستبدل بياناتك الحالية بها، وتُحفظ نسخة من بياناتك الحالية أولاً لتتمكن من العودة إليها.`,
+      ok: 'استرجاع',
+      run: () => restore(data),
+    })
   }
 
   const onFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -385,15 +448,43 @@ function BackupSettings() {
     e.target.value = ''
     if (!file) return
     try {
-      const data = JSON.parse(await file.text()) as BackupFile
-      if (data.app !== 'daftar-almabiat' || !Array.isArray(data.invoices)) throw new Error('bad file')
-      if (!window.confirm(`استيراد نسخة ${formatDateTime(data.createdAt)}؟ ستُستبدل جميع البيانات الحالية.`)) return
-      importBackup(data)
-      toast.success('تم استيراد النسخة الاحتياطية')
+      const data = parseBackup(await file.text())
+      askRestore(data, `ملف ${file.name}`)
     } catch {
       toast.error('الملف غير صالح')
     }
   }
+
+  const openCopy = (c: BackupEntry) =>
+    guard(async () => {
+      try {
+        askRestore(parseBackup(await readBackup(c.name)), formatDateTime(c.date))
+      } catch {
+        toast.error('تعذرت قراءة هذه النسخة')
+      }
+    }, 'تعذرت قراءة هذه النسخة')
+
+  const exportCopy = (c: BackupEntry) =>
+    guard(async () => {
+      toast.success(await exportToFolder(`KAMiO-${c.name}`, await readBackup(c.name)))
+    }, 'تعذر تصدير النسخة')
+
+  const shareCopy = (c: BackupEntry) =>
+    guard(async () => {
+      await shareBackupFile(`KAMiO-${c.name}`, await readBackup(c.name))
+    }, 'تعذرت مشاركة النسخة')
+
+  const askDelete = (c: BackupEntry) =>
+    setAsk({
+      title: 'حذف هذه النسخة؟',
+      text: `${BACKUP_KIND_LABEL[c.kind]} · ${formatDateTime(c.date)}. لا يمكن التراجع عن الحذف.`,
+      ok: 'حذف',
+      danger: true,
+      run: async () => {
+        await deleteBackup(c.name)
+        toast.success('تم حذف النسخة')
+      },
+    })
 
   return (
     <>
@@ -401,15 +492,102 @@ function BackupSettings() {
         تشمل النسخة: <span className="num font-semibold">{invoices.length}</span> فاتورة، <span className="num font-semibold">{customers.length}</span> عميل،{' '}
         <span className="num font-semibold">{products.length}</span> منتج، وجميع التسديدات والإعدادات.
       </p>
+
+      <div className="flex items-center justify-between gap-3 rounded-xl border px-3 py-3">
+        <Label htmlFor="autobackup" className="flex-1 text-base leading-snug">
+          حفظ نسخة تلقائياً على الجهاز عند كل تسجيل خروج
+        </Label>
+        <Switch id="autobackup" checked={settings.autoBackup} onCheckedChange={(v) => updateSettings({ autoBackup: v })} />
+      </div>
+
       <div className="grid grid-cols-2 gap-2">
-        <Button className="h-12 bg-success text-base font-bold text-white hover:bg-success/90" onClick={() => void download()}>
-          <Download className="size-5" /> تصدير
+        <Button className="h-12 text-base font-bold" disabled={busy} onClick={() => void makeCopy()}>
+          <Save className="size-5" /> نسخة الآن
         </Button>
-        <Button className="h-12 bg-info text-base font-bold text-white hover:bg-info/90" onClick={() => fileRef.current?.click()}>
-          <Upload className="size-5" /> استيراد
+        <Button className="h-12 bg-success text-base font-bold text-white hover:bg-success/90" disabled={busy} onClick={() => void exportNow()}>
+          <FolderDown className="size-5" /> تصدير
         </Button>
       </div>
+      <Button variant="outline" className="h-12 text-base font-bold" disabled={busy} onClick={() => fileRef.current?.click()}>
+        <Upload className="size-5" /> استيراد من ملف
+      </Button>
       <input ref={fileRef} type="file" accept="application/json,.json" className="hidden" onChange={onFile} />
+      <p className="text-xs leading-relaxed text-muted-foreground">
+        {isNative() ? (
+          <>
+            «تصدير» يحفظ ملفاً في مجلد خاص: <span className="font-semibold text-foreground">{EXPORT_FOLDER_LABEL}</span>، تجده في تطبيق الملفات ويمكنك مشاركته.
+          </>
+        ) : (
+          '«تصدير» ينزّل ملف النسخة إلى مجلد التنزيلات.'
+        )}
+      </p>
+
+      <h3 className="mt-1 text-sm font-bold text-muted-foreground">النسخ المحفوظة على الجهاز{copies ? ` (${copies.length})` : ''}</h3>
+      {copies === null ? (
+        <Loader2 className="mx-auto size-5 animate-spin text-muted-foreground" />
+      ) : copies.length === 0 ? (
+        <p className="rounded-xl border border-dashed px-3 py-4 text-center text-sm text-muted-foreground">
+          لا توجد نسخ بعد. تُحفظ نسخة تلقائياً عند تسجيل الخروج، أو اضغط «نسخة الآن».
+        </p>
+      ) : (
+        <ul className="flex flex-col gap-2">
+          {copies.map((c) => (
+            <li key={c.name} className="flex flex-col gap-2 rounded-xl border p-3">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="num font-bold">{formatDateTime(c.date)}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {BACKUP_KIND_LABEL[c.kind]} · <span className="num">{kb(c.size)}</span> KB
+                  </p>
+                </div>
+                <Button variant="outline" className="-mt-1 size-10 shrink-0 px-0 text-danger" disabled={busy} aria-label="حذف النسخة" onClick={() => askDelete(c)}>
+                  <Trash2 className="size-4" />
+                </Button>
+              </div>
+              <div className="grid grid-cols-3 gap-1.5">
+                <Button className="h-10 min-w-0 px-2 text-sm font-bold" disabled={busy} onClick={() => void openCopy(c)}>
+                  <RotateCcw className="size-4" /> استرجاع
+                </Button>
+                <Button variant="outline" className="h-10 min-w-0 px-2 text-sm" disabled={busy} onClick={() => void exportCopy(c)}>
+                  <FolderDown className="size-4" /> تصدير
+                </Button>
+                <Button variant="outline" className="h-10 min-w-0 px-2 text-sm" disabled={busy} onClick={() => void shareCopy(c)}>
+                  <Share2 className="size-4" /> مشاركة
+                </Button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <Dialog open={ask !== null} onOpenChange={(o) => !o && setAsk(null)}>
+        <DialogContent className="max-w-sm">
+          {ask && (
+            <>
+              <DialogHeader>
+                <DialogTitle className="text-xl">{ask.title}</DialogTitle>
+                <DialogDescription className="leading-relaxed">{ask.text}</DialogDescription>
+              </DialogHeader>
+              <div className="grid grid-cols-2 gap-2">
+                <Button variant="outline" className="h-12 text-base" onClick={() => setAsk(null)}>
+                  إلغاء
+                </Button>
+                <Button
+                  className={cn('h-12 text-base font-bold', ask.danger && 'bg-danger text-white hover:bg-danger/90')}
+                  disabled={busy}
+                  onClick={() => {
+                    const run = ask.run
+                    setAsk(null)
+                    void guard(run, 'تعذرت العملية')
+                  }}
+                >
+                  {ask.ok}
+                </Button>
+              </div>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
     </>
   )
 }

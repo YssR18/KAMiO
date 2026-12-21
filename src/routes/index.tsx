@@ -1,6 +1,6 @@
 import * as React from 'react'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { Fingerprint, LogIn, Moon, Sun } from 'lucide-react'
+import { Fingerprint, LogIn, Moon, Sun, UserRound } from 'lucide-react'
 
 import { AppIcon, Screen } from '@/components/app/Screen'
 import { Button } from '@/components/ui/button'
@@ -19,12 +19,23 @@ export const Route = createFileRoute('/')({
 function LoginScreen() {
   const { login, loginWithFingerprint, settings, loaded, toggleDark } = useStore()
   const navigate = useNavigate()
-  const [name, setName] = React.useState('')
+  const [typed, setTyped] = React.useState('')
+  // The user name is typed once: afterwards the app remembers it and only asks for the password.
+  const [changing, setChanging] = React.useState(false)
+  const remembered = loaded ? settings.lastUser : undefined
+  const name = remembered && !changing ? remembered : typed
   const [pin, setPin] = React.useState('')
+  const pinInput = React.useRef<HTMLInputElement>(null)
   const [error, setError] = React.useState('')
   const [busy, setBusy] = React.useState(false)
   const [bioReady, setBioReady] = React.useState(false)
   const canFinger = loaded && settings.fingerprint && !!settings.lastUser && bioReady
+
+  // Name already known and no fingerprint prompt on top: go straight to the password.
+  const focusPin = !!remembered && !changing && !canFinger
+  React.useEffect(() => {
+    if (focusPin) pinInput.current?.focus()
+  }, [focusPin])
 
   React.useEffect(() => {
     void biometricAvailable().then(setBioReady)
@@ -86,22 +97,45 @@ function LoginScreen() {
           </div>
         </div>
 
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="username" className="text-base">اسم المستخدم</Label>
-          <Input
-            id="username"
-            autoComplete="username"
-            value={name}
-            onChange={(e) => {
-              setName(e.target.value)
-              setError('')
-            }}
-            placeholder="مثال: أحمد"
-            aria-invalid={nameInvalid}
-            className="h-14 text-lg"
-          />
-          {nameInvalid && <p className="text-sm font-medium text-danger">يُقبل الاسم بالحروف العربية فقط</p>}
-        </div>
+        {remembered && !changing ? (
+          <div className="flex items-center gap-3 rounded-2xl border-2 bg-card px-4 py-3">
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-muted">
+              <UserRound className="size-6" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="text-sm text-muted-foreground">مرحباً بعودتك</p>
+              <p className="truncate text-lg font-extrabold">{remembered}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setTyped(remembered)
+                setChanging(true)
+                setError('')
+              }}
+              className="rounded-lg px-2 py-1 text-sm font-bold text-primary underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              تغيير
+            </button>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="username" className="text-base">اسم المستخدم</Label>
+            <Input
+              id="username"
+              autoComplete="username"
+              value={name}
+              onChange={(e) => {
+                setTyped(e.target.value)
+                setError('')
+              }}
+              placeholder="مثال: أحمد"
+              aria-invalid={nameInvalid}
+              className="h-14 text-lg"
+            />
+            {nameInvalid && <p className="text-sm font-medium text-danger">يُقبل الاسم بالحروف العربية فقط</p>}
+          </div>
+        )}
 
         <div className="flex flex-col gap-2">
           <Label htmlFor="pin" className="text-base">كلمة السر</Label>
@@ -118,6 +152,7 @@ function LoginScreen() {
                 setPin(e.target.value.replace(/\D/g, '').slice(0, 6))
                 setError('')
               }}
+              ref={pinInput}
               className="absolute inset-0 h-full opacity-0"
               aria-describedby="pin-hint"
             />

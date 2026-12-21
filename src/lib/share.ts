@@ -1,7 +1,6 @@
 import { toast } from 'sonner'
 
-import { formatMoney, invoiceTotal, invoiceTypeLabel } from './format'
-import { openExternal } from './native'
+import { invoiceTypeLabel } from './format'
 import { printLines, type PrintResult } from './printer'
 import { entryReceipt, invoiceReceipt, supplierEntryReceipt, type ReceiptLine } from './receipt'
 import { receiptImage, shareReceiptImage } from './receiptImage'
@@ -46,29 +45,4 @@ export const reportPrint = (p: Promise<PrintResult>) => {
       return false
     },
   )
-}
-
-/** Opens WhatsApp with a ready-made message; the phone number is converted to international format (Algeria by default) */
-export function shareOnWhatsApp(text: string, phone?: string) {
-  let number = (phone ?? '').replace(/\D/g, '')
-  if (number.startsWith('0')) number = `213${number.slice(1)}`
-  void openExternal(`https://wa.me/${number}?text=${encodeURIComponent(text)}`)
-}
-
-export function invoiceMessage(inv: Invoice, shopName: string, customer?: Customer, newBalance?: number) {
-  const lines = inv.items.map((it) => `• ${it.name}: ${it.quantity} × ${it.price} = ${formatMoney(it.quantity * it.price)}`)
-  return [
-    `*${shopName}*`,
-    `${invoiceTypeLabel[inv.type]} رقم ${inv.number}`,
-    customer ? `العميل: ${customer.name}` : '',
-    '',
-    ...lines,
-    '',
-    inv.discount ? `الخصم: ${formatMoney(inv.discount)}` : '',
-    `الإجمالي: ${formatMoney(invoiceTotal(inv))}`,
-    `المدفوع: ${formatMoney(inv.paid)}`,
-    newBalance !== undefined ? `رصيد حسابك: ${formatMoney(newBalance)}` : '',
-  ]
-    .filter((l, i, arr) => l !== '' || (arr[i - 1] ?? '') !== '')
-    .join('\n')
 }

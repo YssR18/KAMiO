@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { Download, Loader2, Printer } from 'lucide-react'
+import { Download, Loader2, Printer, Share2 } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
@@ -7,10 +7,10 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { type ReceiptLine } from '@/lib/receipt'
 import { receiptImage, saveReceiptImage } from '@/lib/receiptImage'
 import { printLines } from '@/lib/printer'
-import { reportPrint } from '@/lib/share'
+import { reportPrint, shareLinesImage } from '@/lib/share'
 import { useStore } from '@/lib/store'
 
-/** Shows a voucher / receipt as a picture inside the app, with save-to-device and print buttons. */
+/** Shows a voucher / receipt as a picture inside the app, with send (as a picture), save-to-device and print buttons. */
 export function ReceiptImageDialog({ lines, title, onClose }: { lines: ReceiptLine[] | null; title: string; onClose: () => void }) {
   return (
     <Dialog open={lines !== null} onOpenChange={(o) => !o && onClose()}>
@@ -62,13 +62,18 @@ function Body({ lines, title }: { lines: ReceiptLine[]; title: string }) {
           <Loader2 className="size-6 animate-spin text-muted-foreground" />
         )}
       </div>
-      <div className="grid grid-cols-2 gap-2">
-        <Button className="h-12 text-base" disabled={!src} onClick={() => void save()}>
-          <Download className="size-5" /> حفظ في الجهاز
+      <div className="grid gap-2">
+        <Button className="h-12 bg-success text-base text-white hover:bg-success/90" disabled={!src} onClick={() => void shareLinesImage(lines, settings.printer, title, 'sanad')}>
+          <Share2 className="size-5" /> إرسال كصورة
         </Button>
-        <Button variant="outline" className="h-12 text-base" onClick={() => void reportPrint(printLines(lines, settings.printer))}>
-          <Printer className="size-5" /> طباعة
-        </Button>
+        <div className="grid grid-cols-2 gap-2">
+          <Button variant="outline" className="h-12 text-base" disabled={!src} onClick={() => void save()}>
+            <Download className="size-5" /> حفظ في الجهاز
+          </Button>
+          <Button variant="outline" className="h-12 text-base" onClick={() => void reportPrint(printLines(lines, settings.printer))}>
+            <Printer className="size-5" /> طباعة
+          </Button>
+        </div>
       </div>
     </>
   )

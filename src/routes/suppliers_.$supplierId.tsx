@@ -1,6 +1,6 @@
 import * as React from 'react'
 import { createFileRoute } from '@tanstack/react-router'
-import { FileText, HandCoins, MapPin, Pencil, Phone, Plus, Printer, ReceiptText } from 'lucide-react'
+import { FileText, HandCoins, MapPin, Pencil, Phone, Plus, Printer, ReceiptText, Share2 } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { EntryDialog } from '@/components/app/EntryDialog'
@@ -13,7 +13,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { formatDateTime, formatMoney, invoiceRemaining, invoiceTotal, invoiceTypeLabel } from '@/lib/format'
 import { supplierEntryReceipt, type ReceiptLine } from '@/lib/receipt'
-import { printSupplierReceipt, reportPrint } from '@/lib/share'
+import { printSupplierReceipt, reportPrint, shareLinesImage } from '@/lib/share'
 import { useStore } from '@/lib/store'
 import type { Invoice, SupplierEntry } from '@/lib/types'
 import { cn } from '@/lib/utils'
@@ -124,9 +124,17 @@ function SupplierScreen() {
               <Button className="h-12 text-base" onClick={() => setVoucher(supplierEntryReceipt(selected, supplier, settings.printer, balance))}>
                 <ReceiptText className="size-5" /> السند
               </Button>
-              <Button variant="outline" className="h-12 text-base" onClick={() => void reportPrint(printSupplierReceipt(selected, supplier, settings.printer, balance))}>
-                <Printer className="size-5" /> طباعة
-              </Button>
+              <div className="grid grid-cols-2 gap-2">
+                <Button
+                  className="h-12 bg-success text-base text-white hover:bg-success/90"
+                  onClick={() => void shareLinesImage(supplierEntryReceipt(selected, supplier, settings.printer, balance), settings.printer, selected.kind === 'payment' ? 'سند دفع للمورد' : 'سند دين للمورد', 'sanad')}
+                >
+                  <Share2 className="size-5" /> إرسال
+                </Button>
+                <Button variant="outline" className="h-12 text-base" onClick={() => void reportPrint(printSupplierReceipt(selected, supplier, settings.printer, balance))}>
+                  <Printer className="size-5" /> طباعة
+                </Button>
+              </div>
             </>
           )}
         </DialogContent>

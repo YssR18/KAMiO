@@ -8,10 +8,12 @@ import { DEMO_PIN, fixtureCustomers, fixtureEntries, fixtureInvoices, fixturePro
 import { invoiceRemaining, setCurrencyVisible, uid } from './format'
 import { initNative } from './native'
 import { checkPin, makePinRecord } from './pin'
-import { readLocal, readMirror, writeDailyBackup, writeLocal, writeMirror } from './storage'
+import { portableFromSnapshot, saveBackup, writeDailyBackup } from './backups'
+import { readLocal, readMirror, writeLocal, writeMirror } from './storage'
 import type {
   AccountEntry,
   AppSettings,
+  BackupFile,
   Customer,
   Supplier,
   SupplierEntry,
@@ -19,19 +21,7 @@ import type {
   Product,
 } from './types'
 
-export interface BackupFile {
-  app: 'daftar-almabiat'
-  version: 1
-  createdAt: string
-  products: Product[]
-  customers: Customer[]
-  suppliers?: Supplier[]
-  supplierEntries?: SupplierEntry[]
-  categories?: string[]
-  invoices: Invoice[]
-  entries: AccountEntry[]
-  settings: Omit<AppSettings, 'pinHash' | 'pinSalt' | 'pinIsDefault'>
-}
+export type { BackupFile }
 
 interface StoreValue {
   user: string | null
@@ -170,11 +160,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     return () => window.clearTimeout(t)
   }, [loaded, products, customers, suppliers, supplierEntries, categories, invoices, entries, settings])
 
-  // Automatic daily backup file (Android app), once data is loaded.
+  // Automatic daily backup copy, once data is loaded.
   const autoBackup = settings.autoBackup
   React.useEffect(() => {
     if (!loaded || !autoBackup) return
-    void writeDailyBackup(snapshotRef.current)
+    void writeDailyBackup(portableFromSnapshot(snapshotRef.current))
       .then((wrote) => {
         if (wrote) setSettings((s) => ({ ...s, lastBackup: new Date().toISOString() }))
       })
@@ -245,7 +235,15 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         setSettings((s) => ({ ...s, ...rec, pinIsDefault: false }))
         return true
       },
-      logout: () => setUser(null),
+      logout: () => {
+        // A copy of everything is kept on the device at every sign-out (when automatic copies are on).
+        if (autoBackup && snapshotRef.current) {
+          void saveBackup('logout', portableFromSnapshot(snapshotRef.current))
+            .then(() => setSettings((s) => ({ ...s, lastBackup: new Date().toISOString() })))
+            .catch(() => {})
+        }
+        setUser(null)
+      },
       toggleDark: () => setSettings((s) => ({ ...s, dark: !s.dark })),
       updateSettings: (patch) => setSettings((s) => ({ ...s, ...patch })),
       addCustomer: (c) => {
@@ -338,7 +336,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         setSettings((s) => ({ ...s, ...data.settings }))
       },
     }
-  }, [user, loaded, products, customers, suppliers, supplierEntries, categories, invoices, entries, settings, editingInvoiceId, applyStock])
+  }, [user, loaded, products, customers, suppliers, supplierEntries, categories, invoices, entries, settings, editingInvoiceId, applyStock, autoBackup])
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>
 }

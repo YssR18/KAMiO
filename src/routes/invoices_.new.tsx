@@ -43,11 +43,14 @@ function NewInvoiceScreen() {
   const totalQty = items.reduce((s, it) => s + it.quantity, 0)
   const nextNumber = Math.max(1000, ...invoices.map((i) => i.number)) + 1
 
-  // Suggestions for the customer / supplier field: registered customers + suppliers from earlier purchases
+  // Suggestions for the party field. A purchase invoice offers suppliers only (registered ones + names used on earlier
+  // purchases); an order invoice keeps offering both.
+  const suppliersOnly = type === 'purchase'
   const supplierNames = React.useMemo(() => [...new Set([...suppliers.map((s) => s.name), ...invoices.filter((i) => i.type === 'purchase' && i.partyName).map((i) => i.partyName as string)])], [invoices, suppliers])
   const q = partyQ.trim()
-  const customerHits = q ? customers.filter((c) => c.name.includes(q) || c.phone.includes(q)).slice(0, 5) : []
-  const supplierHits = q ? supplierNames.filter((n) => n.includes(q) && !customers.some((c) => c.name === n)).slice(0, 5) : []
+  const customerHits = q && !suppliersOnly ? customers.filter((c) => c.name.includes(q) || c.phone.includes(q)).slice(0, 5) : []
+  const supplierHits = q ? supplierNames.filter((n) => n.includes(q) && (suppliersOnly || !customers.some((c) => c.name === n))).slice(0, 5) : []
+  const isKnownParty = supplierNames.includes(q) || (!suppliersOnly && customers.some((c) => c.name === q))
 
   const supplierOwed = (name: string) =>
     invoices.filter((i) => i.type === 'purchase' && i.partyName === name).reduce((s, i) => s + invoiceRemaining(i), 0)
@@ -105,7 +108,7 @@ function NewInvoiceScreen() {
       <div className="flex flex-1 flex-col gap-4 p-4 pb-48">
         {/* 1. Customer / supplier */}
         <section className="flex flex-col gap-2">
-          <h2 className="text-sm font-bold text-muted-foreground">{type === 'purchase' ? 'المورد أو العميل' : 'العميل أو المورد'}</h2>
+          <h2 className="text-sm font-bold text-muted-foreground">{suppliersOnly ? 'المورد' : 'العميل أو المورد'}</h2>
           {party ? (
             <div className="grid grid-cols-2 gap-2">
               {/* account card (compact) */}
@@ -144,7 +147,7 @@ function NewInvoiceScreen() {
           ) : (
             <div className="relative">
               <Search className="pointer-events-none absolute start-3 top-1/2 size-5 -translate-y-1/2 text-muted-foreground" />
-              <Input value={partyQ} onChange={(e) => setPartyQ(e.target.value)} placeholder="اكتب اسم العميل أو المورد" className="h-12 ps-10 text-base" aria-label="اسم العميل أو المورد" />
+              <Input value={partyQ} onChange={(e) => setPartyQ(e.target.value)} placeholder={suppliersOnly ? 'اكتب اسم المورد' : 'اكتب اسم العميل أو المورد'} className="h-12 ps-10 text-base" aria-label={suppliersOnly ? 'اسم المورد' : 'اسم العميل أو المورد'} />
               {q && (
                 <ul className="mt-2 divide-y overflow-hidden rounded-xl border bg-popover">
                   {customerHits.map((c) => (
@@ -163,7 +166,7 @@ function NewInvoiceScreen() {
                       </button>
                     </li>
                   ))}
-                  {!customers.some((c) => c.name === q) && !supplierNames.includes(q) && (
+                  {!isKnownParty && (
                     <li>
                       <button className="w-full px-3 py-3 text-start font-semibold text-primary hover:bg-accent" onClick={() => setParty({ name: q })}>
                         استخدام «{q}» كمورد جديد

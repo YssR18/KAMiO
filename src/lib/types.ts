@@ -115,11 +115,26 @@ export interface AppSettings {
   /** True until the owner changes the factory PIN (the login screen shows a hint meanwhile) */
   pinIsDefault: boolean
   fingerprint: boolean
-  /** Name used when signing in with the fingerprint */
+  /** The user name typed at the first sign-in: remembered, so the login screen only asks for the password */
   lastUser?: string
   printer: PrinterSettings
   lastBackup?: string
   autoBackup: boolean
   /** Show the currency symbol everywhere in the app (default on) */
   showCurrency?: boolean
+}
+
+/** The portable backup file (no password): what is exported, stored in the copies list and imported. */
+export interface BackupFile {
+  app: 'daftar-almabiat'
+  version: 1
+  createdAt: string
+  products: Product[]
+  customers: Customer[]
+  suppliers?: Supplier[]
+  supplierEntries?: SupplierEntry[]
+  categories?: string[]
+  invoices: Invoice[]
+  entries: AccountEntry[]
+  settings: Omit<AppSettings, 'pinHash' | 'pinSalt' | 'pinIsDefault'>
 }
